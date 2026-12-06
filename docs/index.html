@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assistente de suporte com RAG — Matheus Brasil</title>
+<meta name="description" content="Assistente de suporte que responde a partir de uma base de conhecimento, mostra as fontes e encaminha para abertura de chamado quando necessário.">
+<style>
+  :root{color-scheme:light;--ink:#2b2430;--muted:#716878;--line:#ddd3df;--page:#f6f2f4;--surface:#fff;--plum:#6d2e5c;--plum-dark:#512144;--plum-soft:#f3e8f0;--gold:#b7791f}
+  *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font-family:Georgia,'Times New Roman',serif}
+  button,input,textarea{font-family:Arial,Helvetica,sans-serif} a{color:var(--plum-dark)}
+  .topbar{background:#fff;border-bottom:1px solid var(--line)}
+  .topbar-inner{width:min(1240px,calc(100% - 40px));min-height:66px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:24px}
+  .brand{display:flex;align-items:center;gap:11px}.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--plum);color:#fff;font:800 15px Arial}.brand strong{display:block;font:700 15px Arial}.brand span{display:block;margin-top:2px;color:var(--muted);font:12px Arial}
+  .top-links{display:flex;gap:18px;font:13px Arial}.top-links a{text-decoration:none}
+  main{width:min(1240px,calc(100% - 40px));margin:auto;padding:30px 0 44px}
+  .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:22px}
+  .eyebrow{margin:0 0 6px;color:var(--plum);font:800 12px Arial;letter-spacing:.13em;text-transform:uppercase}
+  h1{margin:0;font-size:36px;line-height:1.12;letter-spacing:-.02em}.lead{max-width:760px;margin:10px 0 0;color:var(--muted);font:15px/1.6 Arial}
+  .kb-meta{display:flex;gap:22px;padding:13px 16px;background:#fff;border:1px solid var(--line);border-radius:6px;font-family:Arial}.kb-meta span{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}.kb-meta strong{display:block;margin-top:3px;font-size:15px}
+  .layout{display:grid;grid-template-columns:230px minmax(0,1fr) 320px;gap:18px;align-items:start}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 3px rgba(60,35,55,.06)}
+  .panel-head{padding:15px 17px;border-bottom:1px solid var(--line)}.panel-head h2{margin:0;font:700 15px Arial}.panel-head p{margin:4px 0 0;color:var(--muted);font:12px/1.45 Arial}
+  .topics{padding:10px}.topic{width:100%;display:block;padding:10px;border:0;border-radius:4px;background:transparent;color:#443847;text-align:left;font-size:13px;cursor:pointer}.topic:hover{background:var(--plum-soft);color:var(--plum-dark)}.topic small{display:block;margin-top:2px;color:var(--muted)}
+  .transcript{min-height:430px;max-height:620px;overflow:auto;padding:20px}
+  .message{display:grid;grid-template-columns:74px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid #eee5ee}.message:first-child{padding-top:0}
+  .role{color:var(--muted);font:800 11px Arial;letter-spacing:.07em;text-transform:uppercase;padding-top:3px}.message.user .role{color:var(--gold)}.message.assistant .role{color:var(--plum)}
+  .message-body{font:15px/1.65 Arial;white-space:pre-wrap}.message-body strong{color:var(--plum-dark)}
+  .ask{padding:16px;border-top:1px solid var(--line);background:#fcfafb}
+  label{display:block;margin-bottom:8px;font:700 13px Arial}textarea{width:100%;min-height:76px;resize:vertical;border:1px solid #b9a8bb;border-radius:5px;padding:12px;color:var(--ink);font-size:15px;line-height:1.5}textarea:focus{outline:3px solid rgba(109,46,92,.16);border-color:var(--plum)}
+  .examples{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.examples button{padding:7px 10px;border:1px solid var(--line);border-radius:99px;background:#fff;color:#554657;font-size:12px;cursor:pointer}.examples button:hover{border-color:var(--plum);color:var(--plum-dark)}
+  .ask-actions{display:flex;gap:9px}.primary,.secondary{min-height:44px;border-radius:5px;padding:10px 14px;font-weight:700;cursor:pointer}.primary{flex:1;border:1px solid var(--plum);background:var(--plum);color:#fff}.primary:hover{background:var(--plum-dark)}.secondary{border:1px solid #b9a8bb;background:#fff;color:var(--plum-dark)}
+  .source-list{padding:12px}.empty{padding:8px 5px;color:var(--muted);font:13px/1.6 Arial}
+  .source{padding:12px;border:1px solid #e7dce7;border-radius:5px;margin-bottom:9px;background:#fffdfd}.source strong{display:block;font:700 13px Arial}.source span{display:block;margin:3px 0 8px;color:var(--plum);font:11px Arial;text-transform:uppercase;letter-spacing:.05em}.source p{margin:0;color:#554657;font:12px/1.55 Arial}.score{margin-top:9px;color:var(--muted);font:11px Arial}
+  .feedback{display:none;padding:14px 17px;border-top:1px solid var(--line);font:13px Arial}.feedback p{margin:0 0 10px}.feedback-actions{display:flex;gap:8px}.feedback button{flex:1;padding:9px;border:1px solid var(--line);border-radius:5px;background:#fff;cursor:pointer}.feedback button.selected{border-color:var(--plum);background:var(--plum-soft);color:var(--plum-dark);font-weight:700}
+  .method{display:grid;grid-template-columns:230px 1fr;gap:24px;margin-top:18px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:6px}.method h2{margin:0;font:700 15px Arial}.method p{margin:0;color:var(--muted);font:13px/1.65 Arial}
+  footer{display:flex;justify-content:space-between;gap:16px;margin-top:18px;color:var(--muted);font:13px Arial}
+  @media(max-width:1020px){.layout{grid-template-columns:210px 1fr}.sources-panel{grid-column:1/-1}.source-list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.source{margin:0}}
+  @media(max-width:720px){.topbar-inner,main{width:calc(100% - 28px)}.top-links{display:none}.page-head{align-items:flex-start;flex-direction:column}.kb-meta{width:100%;justify-content:space-between}.layout{grid-template-columns:1fr}.topics{display:grid;grid-template-columns:1fr 1fr}.transcript{min-height:360px;padding:16px}.message{grid-template-columns:82px 1fr;gap:10px}.ask-actions{flex-direction:column}.source-list{grid-template-columns:1fr}.method{grid-template-columns:1fr;gap:8px}footer{flex-direction:column}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">?</div><div><strong>Base de conhecimento</strong><span>Suporte de TI</span></div></div>
+  <nav class="top-links"><a href="https://math4ez.github.io/Portfolio-PRINCIPAL/">Portfólio</a><a href="https://github.com/math4ez/assistente-suporte-rag">Código-fonte</a></nav>
+</div></header>
+<main>
+  <div class="page-head">
+    <div><p class="eyebrow">Assistente com RAG · Respostas fundamentadas</p><h1>Como posso ajudar?</h1><p class="lead">Descreva o problema. O assistente consulta procedimentos de suporte, responde com fontes e encaminha para a triagem quando a base não resolve.</p></div>
+    <div class="kb-meta"><div><span>Documentos</span><strong>12 guias</strong></div><div><span>Trechos</span><strong>48 seções</strong></div><div><span>Dados</span><strong>Fictícios</strong></div></div>
+  </div>
+  <div class="layout">
+    <aside class="panel"><div class="panel-head"><h2>Assuntos frequentes</h2><p>Selecione para preencher a pergunta.</p></div><div class="topics" id="topics"></div></aside>
+    <section class="panel" aria-labelledby="conversation-title">
+      <div class="panel-head"><h2 id="conversation-title">Consulta ao suporte</h2><p>Não informe senha, código de autenticação ou dados sigilosos.</p></div>
+      <div class="transcript" id="transcript" aria-live="polite"></div>
+      <div class="ask">
+        <label for="question">Sua pergunta</label>
+        <textarea id="question" placeholder="Ex.: Minha VPN não conecta quando trabalho de casa"></textarea>
+        <div class="examples">
+          <button type="button" data-q="Esqueci minha senha e não consigo entrar">Senha esquecida</button>
+          <button type="button" data-q="A impressora está com documentos presos na fila">Impressora travada</button>
+          <button type="button" data-q="Recebi um e-mail estranho pedindo para clicar em um link">E-mail suspeito</button>
+        </div>
+        <div class="ask-actions"><button class="primary" id="askButton" type="button">Consultar base de conhecimento</button><button class="secondary" id="ticketButton" type="button">Abrir chamado na triagem</button></div>
+      </div>
+    </section>
+    <aside class="panel sources-panel"><div class="panel-head"><h2>Fontes utilizadas</h2><p>Trechos recuperados para fundamentar a resposta.</p></div><div class="source-list" id="sources"><p class="empty">As fontes aparecerão aqui depois da primeira consulta.</p></div>
+      <div class="feedback" id="feedback"><p>Esta resposta ajudou?</p><div class="feedback-actions"><button type="button" data-helpful="true">Sim, resolveu</button><button type="button" data-helpful="false">Não resolveu</button></div></div>
+    </aside>
+  </div>
+  <section class="method"><h2>Como funciona</h2><p>A base contém 12 procedimentos fictícios divididos em 48 trechos. A versão em Python indexa os documentos, recupera os trechos mais relevantes e pode gerar a resposta com um modelo de linguagem opcional, sempre citando as fontes. Nesta demo pública, a recuperação e a resposta extrativa rodam no navegador, sem enviar a pergunta para um servidor.</p></section>
+  <footer><span>Projeto de <a href="https://math4ez.github.io/Portfolio-PRINCIPAL/">Matheus Brasil</a></span><span>Base fictícia, sem procedimentos internos do TRT1-RJ.</span></footer>
+</main>
+<script>
+const KNOWLEDGE = [{"id": "acesso-sistema", "title": "Solicitar acesso a sistema corporativo", "category": "Acesso e contas", "source": "data/knowledge/acesso-sistema.md", "chunks": [{"section": "Informações necessárias", "text": "Informe o nome do sistema, o perfil ou módulo necessário, a justificativa de trabalho e o período de uso quando o acesso for temporário.", "keywords": "permissão acesso sistema liberar perfil autorização gestor"}, {"section": "Aprovação", "text": "Acessos a sistemas corporativos dependem de aprovação do gestor ou do responsável pelo sistema. O suporte não deve liberar permissões sem essa autorização.", "keywords": "permissão acesso sistema liberar perfil autorização gestor"}, {"section": "Primeiro acesso", "text": "Depois da liberação, saia e entre novamente no sistema. Se o menu esperado não aparecer, registre uma captura da tela sem dados pessoais ou sigilosos.", "keywords": "permissão acesso sistema liberar perfil autorização gestor"}, {"section": "Revisão de acesso", "text": "Quando mudar de função ou deixar um projeto, solicite a revisão das permissões para manter apenas os acessos necessários.", "keywords": "permissão acesso sistema liberar perfil autorização gestor"}]}, {"id": "certificado-digital", "title": "Certificado digital não é reconhecido", "category": "Acesso e contas", "source": "data/knowledge/certificado-digital.md", "chunks": [{"section": "Validade e conexão", "text": "Verifique a data de validade do certificado, reconecte o token ou cartão e aguarde o sistema reconhecer o dispositivo antes de abrir o site.", "keywords": "certificado digital token assinatura validade navegador"}, {"section": "Navegador", "text": "Feche todas as janelas do navegador e tente novamente. Se houver mais de um certificado instalado, selecione o certificado correto na lista apresentada.", "keywords": "certificado digital token assinatura validade navegador"}, {"section": "Senha do certificado", "text": "Não tente senhas repetidamente: alguns tokens bloqueiam após poucas tentativas. Pare e procure o suporte ou a autoridade certificadora.", "keywords": "certificado digital token assinatura validade navegador"}, {"section": "Quando abrir chamado", "text": "Informe o sistema acessado, a mensagem de erro e se o certificado aparece na lista, sem enviar senha ou arquivo privado do certificado.", "keywords": "certificado digital token assinatura validade navegador"}]}, {"id": "computador-lento", "title": "Computador lento ou travando", "category": "Hardware", "source": "data/knowledge/computador-lento.md", "chunks": [{"section": "Reinicialização", "text": "Salve o trabalho e reinicie o computador, especialmente se ele ficou muitos dias apenas suspenso.", "keywords": "computador lento travando desempenho memória disco inicialização"}, {"section": "Aplicativos abertos", "text": "Feche programas e abas que não estiver usando. Observe se a lentidão acontece em um aplicativo específico ou no sistema inteiro.", "keywords": "computador lento travando desempenho memória disco inicialização"}, {"section": "Espaço em disco", "text": "Verifique se há pouco espaço livre e remova apenas arquivos pessoais ou temporários que você reconheça. Não apague pastas do sistema.", "keywords": "computador lento travando desempenho memória disco inicialização"}, {"section": "Quando abrir chamado", "text": "Informe quando a lentidão começou, quais programas são afetados e se há ruído, aquecimento ou mensagens de erro.", "keywords": "computador lento travando desempenho memória disco inicialização"}]}, {"id": "conta-bloqueada", "title": "Conta bloqueada após tentativas de acesso", "category": "Acesso e contas", "source": "data/knowledge/conta-bloqueada.md", "chunks": [{"section": "Causa comum", "text": "O bloqueio temporário costuma ocorrer após várias senhas incorretas ou quando um aplicativo antigo continua tentando entrar com uma credencial vencida.", "keywords": "conta bloqueada bloqueio tentativas login acesso negado desbloqueio"}, {"section": "O que fazer", "text": "Pare de tentar entrar por alguns minutos, feche aplicativos que possam estar usando a senha antiga e faça uma única nova tentativa com a senha atual.", "keywords": "conta bloqueada bloqueio tentativas login acesso negado desbloqueio"}, {"section": "Desbloqueio", "text": "Se a mensagem de bloqueio continuar, solicite o desbloqueio ao suporte informando o usuário, o horário aproximado e a mensagem exibida. Nunca informe a senha no chamado.", "keywords": "conta bloqueada bloqueio tentativas login acesso negado desbloqueio"}, {"section": "Prevenção", "text": "Atualize a senha salva no e-mail, na VPN e em outros aplicativos logo depois de uma troca de credencial.", "keywords": "conta bloqueada bloqueio tentativas login acesso negado desbloqueio"}]}, {"id": "email-suspeito", "title": "Recebi um e-mail suspeito", "category": "Segurança", "source": "data/knowledge/email-suspeito.md", "chunks": [{"section": "Não interaja", "text": "Não clique em links, não abra anexos e não responda pedindo confirmação ao remetente suspeito.", "keywords": "phishing email suspeito link golpe anexo remetente fraude"}, {"section": "Verificação", "text": "Confira o domínio do remetente e procure o serviço por um canal oficial conhecido, digitando o endereço no navegador.", "keywords": "phishing email suspeito link golpe anexo remetente fraude"}, {"section": "Se já clicou", "text": "Desconecte-se da rede se houver comportamento estranho, troque a senha por um dispositivo confiável e avise o suporte imediatamente.", "keywords": "phishing email suspeito link golpe anexo remetente fraude"}, {"section": "Registro", "text": "Encaminhe a mensagem pelos canais internos de segurança quando existirem, preservando o cabeçalho original sempre que possível.", "keywords": "phishing email suspeito link golpe anexo remetente fraude"}]}, {"id": "impressora-fila", "title": "Impressora não imprime ou fila travada", "category": "Impressão", "source": "data/knowledge/impressora-fila.md", "chunks": [{"section": "Verificação física", "text": "Confira se a impressora está ligada, com papel, sem atolamento e sem alerta de toner. Veja se o visor mostra algum código de erro.", "keywords": "impressora imprimir fila travada toner papel atolamento"}, {"section": "Fila de impressão", "text": "Cancele documentos antigos ou duplicados na fila e envie uma página de teste. Evite mandar o mesmo arquivo várias vezes.", "keywords": "impressora imprimir fila travada toner papel atolamento"}, {"section": "Seleção da impressora", "text": "Confirme se o documento foi enviado para a impressora correta e se ela não está marcada como pausada ou offline.", "keywords": "impressora imprimir fila travada toner papel atolamento"}, {"section": "Quando abrir chamado", "text": "Informe o nome ou local da impressora, o código do visor e se o problema afeta outros usuários.", "keywords": "impressora imprimir fila travada toner papel atolamento"}]}, {"id": "microsoft-365", "title": "Outlook ou Teams não sincroniza", "category": "Software", "source": "data/knowledge/microsoft-365.md", "chunks": [{"section": "Primeiro teste", "text": "Feche e abra o aplicativo, confirme a conexão com a internet e verifique se a conta corporativa aparece como conectada.", "keywords": "outlook teams microsoft 365 email calendário sincronização cache"}, {"section": "Versão web", "text": "Teste o Outlook ou o Teams no navegador. Se a versão web funcionar, o problema provavelmente está no aplicativo instalado ou no cache local.", "keywords": "outlook teams microsoft 365 email calendário sincronização cache"}, {"section": "Credencial atualizada", "text": "Depois de trocar a senha, saia da conta no aplicativo e entre novamente. Solicitações repetidas de senha podem indicar credencial antiga salva.", "keywords": "outlook teams microsoft 365 email calendário sincronização cache"}, {"section": "Quando abrir chamado", "text": "Informe qual aplicativo falhou, a mensagem exibida e se a versão web apresentou o mesmo comportamento.", "keywords": "outlook teams microsoft 365 email calendário sincronização cache"}]}, {"id": "onedrive-backup", "title": "Arquivos não sincronizam no OneDrive", "category": "Software", "source": "data/knowledge/onedrive-backup.md", "chunks": [{"section": "Estado da sincronização", "text": "Abra o ícone do OneDrive e verifique se ele mostra erro, pausa ou solicitação de login. Confirme também a conexão com a internet.", "keywords": "onedrive backup sincronização arquivo nuvem compartilhamento"}, {"section": "Nome e tamanho do arquivo", "text": "Arquivos com nomes muito longos, caracteres especiais ou tamanho acima do limite podem interromper a sincronização. Renomeie uma cópia e teste novamente.", "keywords": "onedrive backup sincronização arquivo nuvem compartilhamento"}, {"section": "Conflitos", "text": "Se surgirem cópias em conflito, compare as versões antes de excluir qualquer uma. A versão mais recente nem sempre é a correta.", "keywords": "onedrive backup sincronização arquivo nuvem compartilhamento"}, {"section": "Quando abrir chamado", "text": "Informe a pasta afetada, a mensagem do OneDrive e se o arquivo aparece na versão web.", "keywords": "onedrive backup sincronização arquivo nuvem compartilhamento"}]}, {"id": "senha-expirada", "title": "Senha expirada ou esquecida", "category": "Acesso e contas", "source": "data/knowledge/senha-expirada.md", "chunks": [{"section": "Antes de redefinir", "text": "Confirme se o Caps Lock está desligado e se o teclado está no idioma correto. Não compartilhe a senha atual com colegas ou com o suporte.", "keywords": "senha expirada esqueci senha redefinir trocar credencial login"}, {"section": "Redefinição", "text": "Use a opção “Esqueci minha senha” na tela de entrada ou o portal interno de identidade. Crie uma senha nova, diferente das anteriores, e conclua a verificação em duas etapas quando solicitada.", "keywords": "senha expirada esqueci senha redefinir trocar credencial login"}, {"section": "Depois da troca", "text": "Saia e entre novamente nos aplicativos corporativos. Se algum programa continuar pedindo a senha antiga, feche-o completamente e abra de novo para atualizar a credencial salva.", "keywords": "senha expirada esqueci senha redefinir trocar credencial login"}, {"section": "Quando abrir chamado", "text": "Abra um chamado se a redefinição falhar duas vezes, se o segundo fator não chegar ou se a conta tiver sido bloqueada por tentativas repetidas.", "keywords": "senha expirada esqueci senha redefinir trocar credencial login"}]}, {"id": "solicitar-software", "title": "Solicitar instalação de software ou equipamento", "category": "Solicitações", "source": "data/knowledge/solicitar-software.md", "chunks": [{"section": "Justificativa", "text": "Descreva a necessidade de trabalho, o software ou equipamento solicitado e quem utilizará o recurso.", "keywords": "instalar software programa equipamento notebook mouse monitor solicitação"}, {"section": "Software homologado", "text": "Programas fora do catálogo corporativo precisam de avaliação de segurança e licenciamento antes da instalação.", "keywords": "instalar software programa equipamento notebook mouse monitor solicitação"}, {"section": "Equipamentos", "text": "Para troca ou novo equipamento, informe o patrimônio atual quando houver, o local de uso e se o item atual apresenta defeito.", "keywords": "instalar software programa equipamento notebook mouse monitor solicitação"}, {"section": "Acompanhamento", "text": "Guarde o número do chamado e responda às perguntas da equipe pelo próprio registro, evitando abrir solicitações duplicadas.", "keywords": "instalar software programa equipamento notebook mouse monitor solicitação"}]}, {"id": "vpn-nao-conecta", "title": "VPN não conecta no trabalho remoto", "category": "Rede", "source": "data/knowledge/vpn-nao-conecta.md", "chunks": [{"section": "Verificações iniciais", "text": "Confirme que a internet local abre sites normalmente, desconecte e conecte novamente à VPN e verifique se a data e a hora do computador estão automáticas.", "keywords": "vpn remoto home office conexão externa túnel autenticação"}, {"section": "Autenticação", "text": "Se a VPN pedir segundo fator, aprove a solicitação somente se ela tiver sido iniciada por você. Não aprove pedidos inesperados.", "keywords": "vpn remoto home office conexão externa túnel autenticação"}, {"section": "Rede local", "text": "Evite redes públicas sem proteção. Se estiver em Wi-Fi compartilhado, teste outra rede ou o compartilhamento do celular para separar problema local de problema da VPN.", "keywords": "vpn remoto home office conexão externa túnel autenticação"}, {"section": "Quando abrir chamado", "text": "Informe o código ou texto do erro, o horário, o provedor de internet e se outros sistemas externos funcionam. Não envie senhas nem códigos de autenticação.", "keywords": "vpn remoto home office conexão externa túnel autenticação"}]}, {"id": "wifi-sem-internet", "title": "Wi-Fi conectado, mas sem internet", "category": "Rede", "source": "data/knowledge/wifi-sem-internet.md", "chunks": [{"section": "Teste rápido", "text": "Desative e reative o Wi-Fi, aproxime-se do ponto de acesso e teste outro site ou aplicativo. Verifique se o problema afeta só um equipamento ou toda a sala.", "keywords": "wifi wi-fi sem internet rede lenta desconecta sinal"}, {"section": "Esquecer e reconectar", "text": "Se a rede corporativa continuar sem navegação, esqueça a rede nas configurações e conecte novamente usando suas credenciais habituais.", "keywords": "wifi wi-fi sem internet rede lenta desconecta sinal"}, {"section": "Impacto coletivo", "text": "Quando várias pessoas da mesma área ficam sem internet, registre o local, o horário de início e quantos usuários foram afetados. Isso ajuda a priorizar o chamado.", "keywords": "wifi wi-fi sem internet rede lenta desconecta sinal"}, {"section": "O que não fazer", "text": "Não reinicie switches, roteadores ou pontos de acesso corporativos sem orientação da equipe de infraestrutura.", "keywords": "wifi wi-fi sem internet rede lenta desconecta sinal"}]}];
+const STOP = new Set('a ao aos as com como da das de do dos e em eu foi ja mais mas meu minha nao no nos o os para pela pelo por que se sem ser um uma voce qual quais onde quando quem porque melhor faco fazer preciso quero'.split(' '));
+const SYNONYMS = {venceu:'expirada vencida',bloqueie:'bloqueada bloqueio',monitor:'equipamento',trocar:'redefinir troca',teams:'microsoft 365 aplicativo',outlook:'microsoft 365 aplicativo'};
+let lastQuestion = '';
+let lastTicket = '';
+
+function normalize(text){return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function tokens(text){return normalize(text).match(/[a-z0-9]+/g)?.filter(t=>t.length>2&&!STOP.has(t))||[];}
+const chunks = KNOWLEDGE.flatMap(doc=>doc.chunks.map(chunk=>({...chunk,docId:doc.id,title:doc.title,category:doc.category,source:doc.source})));
+const docFreq = {};
+chunks.forEach(chunk=>{new Set(tokens(`${chunk.title} ${chunk.keywords} ${chunk.section} ${chunk.text}`)).forEach(t=>docFreq[t]=(docFreq[t]||0)+1);});
+function retrieve(question){
+  let expanded=question;
+  const normalized=normalize(question);
+  Object.entries(SYNONYMS).forEach(([term,extra])=>{if(normalized.includes(term))expanded+=' '+extra;});
+  if(normalized.includes('sala inteira'))expanded+=' varias pessoas mesma area sem internet';
+  const query=[...new Set(tokens(expanded))];
+  const scored=chunks.map(chunk=>{
+    const title=new Set(tokens(chunk.title)), keywords=new Set(tokens(chunk.keywords)), section=new Set(tokens(chunk.section)), body=tokens(chunk.text);
+    let score=0;
+    query.forEach(term=>{
+      const idf=Math.log((chunks.length+1)/((docFreq[term]||0)+1))+1;
+      if(title.has(term))score+=3*idf;
+      if(keywords.has(term))score+=2.4*idf;
+      if(section.has(term))score+=1.6*idf;
+      score+=Math.min(body.filter(t=>t===term).length,3)*idf;
+    });
+    return {...chunk,score:score/Math.max(query.length,1)};
+  }).sort((a,b)=>b.score-a.score);
+  const selected=[],counts={};
+  for(const item of scored){
+    if(item.score<1.15)continue;
+    if((counts[item.docId]||0)>=2)continue;
+    selected.push(item);counts[item.docId]=(counts[item.docId]||0)+1;
+    if(selected.length>=4)break;
+  }
+  return selected;
+}
+function escapeHtml(text){return text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function addMessage(role,text){
+  const row=document.createElement('article');row.className=`message ${role}`;
+  row.innerHTML=`<div class="role">${role==='user'?'Você':'Assistente'}</div><div class="message-body">${escapeHtml(text)}</div>`;
+  document.getElementById('transcript').appendChild(row);
+  const transcript=document.getElementById('transcript');transcript.scrollTop=transcript.scrollHeight;
+}
+function renderSources(sources){
+  const box=document.getElementById('sources');
+  if(!sources.length){box.innerHTML='<p class="empty">Nenhuma fonte atingiu o nível mínimo de relevância. Por isso, o assistente não inventou uma resposta.</p>';return;}
+  box.innerHTML=sources.map((s,i)=>`<article class="source"><strong>[${i+1}] ${escapeHtml(s.title)}</strong><span>${escapeHtml(s.category)} · ${escapeHtml(s.section)}</span><p>${escapeHtml(s.text)}</p><div class="score">Relevância de recuperação: ${s.score>=4?'alta':s.score>=2?'média':'baixa'}</div></article>`).join('');
+}
+function ask(){
+  const input=document.getElementById('question');const question=input.value.trim();
+  if(!question){alert('Descreva sua dúvida ou escolha um assunto frequente.');return;}
+  lastQuestion=question;addMessage('user',question);
+  const sources=retrieve(question);renderSources(sources);
+  let answer;
+  if(!sources.length){
+    answer='Não encontrei uma orientação confiável na base de conhecimento para essa pergunta. Para não inventar um procedimento, abra um chamado informando o sistema afetado, o horário e a mensagem de erro.';
+    lastTicket=`Preciso de ajuda com a seguinte solicitação: ${question}`;
+  }else{
+    const lines=[`Encontrei uma orientação relacionada a “${sources[0].title}”.`];
+    sources.slice(0,3).forEach((s,i)=>lines.push(`\n${s.section}: ${s.text} [${i+1}]`));
+    lines.push('\nSe o problema continuar, abra um chamado informando o que já foi tentado.');
+    answer=lines.join('\n');
+    const titles=[...new Set(sources.map(s=>s.title))].join(', ');
+    lastTicket=`Preciso de ajuda com a seguinte solicitação: ${question}\nConsultei a base de conhecimento (${titles}), mas o problema não foi resolvido.`;
+  }
+  addMessage('assistant',answer);
+  document.getElementById('feedback').style.display='block';
+  document.querySelectorAll('#feedback button').forEach(b=>b.classList.remove('selected'));
+  input.value='';
+}
+const topics=document.getElementById('topics');
+['senha-expirada','vpn-nao-conecta','impressora-fila','email-suspeito','microsoft-365','certificado-digital','wifi-sem-internet','acesso-sistema'].map(id=>KNOWLEDGE.find(doc=>doc.id===id)).forEach(doc=>{
+  const b=document.createElement('button');b.type='button';b.className='topic';
+  b.innerHTML=`${escapeHtml(doc.title)}<small>${escapeHtml(doc.category)}</small>`;
+  b.addEventListener('click',()=>{document.getElementById('question').value=doc.title;document.getElementById('question').focus();});
+  topics.appendChild(b);
+});
+document.getElementById('askButton').addEventListener('click',ask);
+document.getElementById('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))ask();});
+document.querySelectorAll('.examples button').forEach(b=>b.addEventListener('click',()=>{document.getElementById('question').value=b.dataset.q;ask();}));
+document.getElementById('ticketButton').addEventListener('click',()=>{
+  const text=lastTicket||document.getElementById('question').value.trim();
+  if(!text){alert('Faça uma pergunta ou descreva o problema antes de abrir o chamado.');return;}
+  try{sessionStorage.setItem('textoChamadoAssistente',text);}catch(e){}
+  location.href='https://math4ez.github.io/Portfolio-PRINCIPAL/triagem-ia/?origem=assistente';
+});
+document.querySelectorAll('#feedback button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#feedback button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');
+  try{const key='assistenteRagFeedback';const data=JSON.parse(localStorage.getItem(key)||'[]');data.push({question:lastQuestion,helpful:b.dataset.helpful==='true',at:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(data));}catch(e){}
+}));
+addMessage('assistant','Olá. Descreva o problema de suporte e eu consulto a base de procedimentos. Mostro as fontes usadas e, se não encontrar uma resposta confiável, encaminho você para a abertura de chamado.');
+const params=new URLSearchParams(location.search);const example=params.get('exemplo');
+const examples={vpn:'Minha VPN não conecta quando trabalho de casa',senha:'Esqueci minha senha e não consigo entrar',phishing:'Recebi um e-mail estranho pedindo para clicar em um link'};
+if(example&&examples[example]){document.getElementById('question').value=examples[example];ask();}
+</script>
+</body>
+</html>
