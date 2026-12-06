@@ -27,7 +27,8 @@ Bases de conhecimento de suporte costumam ter procedimentos úteis, mas difícei
 - remoção de documentos enviados e detecção de arquivo duplicado por hash;
 - métricas de respostas, fallback e utilidade;
 - interface Streamlit;
-- demo estática com upload local e busca semântica opcional no navegador, sem enviar pergunta ou documento para servidor;
+- integração em tempo real com a documentação oficial pelo Microsoft Learn MCP, sem chave de API;
+- demo estática com upload local, busca semântica opcional e fontes oficiais do Microsoft Learn;
 - encaminhamento para a [Triagem inteligente de chamados](https://github.com/math4ez/triagem-ia-chamados-suporte), que classifica o chamado e pode enviá-lo ao relatório de SLA.
 
 ## Arquitetura
@@ -41,7 +42,7 @@ Pergunta ──► busca semântica + TF-IDF ──► trechos + fontes ──�
    └─ sem relevância suficiente ─► fallback + texto de chamado
 
 API FastAPI ──► SQLite (documentos, vetores, interações e feedback)
-Demo estática ──► upload local + busca lexical ou semântica opcional
+Demo estática ──► upload local + busca lexical/semântica + Microsoft Learn MCP
 ```
 
 Os embeddings são gerados localmente com FastEmbed/ONNX usando `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensões), sem chave de API. O modelo é baixado na primeira execução e fica em `data/model-cache/`. Se ele estiver indisponível, a API continua em modo lexical. Para forçar esse modo, defina `ASSISTANT_RETRIEVAL=lexical`.
@@ -83,6 +84,8 @@ Endpoints principais:
 | `GET` | `/documents` | Lista documentos da base e enviados |
 | `POST` | `/documents/upload` | Envia e indexa TXT, Markdown, PDF ou DOCX |
 | `DELETE` | `/documents/{id}` | Remove um documento enviado |
+| `POST` | `/external/microsoft-learn/search` | Busca documentação oficial em tempo real |
+| `POST` | `/external/microsoft-learn/import` | Importa e indexa uma página do Microsoft Learn |
 | `POST` | `/ask` | Faz uma pergunta |
 | `POST` | `/feedback` | Registra se a resposta ajudou |
 | `GET` | `/metrics` | Interações, fallback e utilidade |
@@ -105,6 +108,16 @@ curl -X POST http://127.0.0.1:8000/documents/upload \
 ```
 
 O arquivo é extraído, dividido em trechos de até cerca de 900 caracteres com sobreposição, vetorizado e salvo no SQLite. Enviar o mesmo conteúdo novamente retorna `409 Conflict`.
+
+Busca na fonte real:
+
+```bash
+curl -X POST http://127.0.0.1:8000/external/microsoft-learn/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"Outlook não sincroniza e-mails Microsoft 365","limit":3}'
+```
+
+A integração usa o endpoint público `https://learn.microsoft.com/api/mcp`, inicializa uma sessão MCP, confirma a ferramenta `microsoft_docs_search` em `tools/list` e chama a busca oficial. Também é possível enviar `include_external: true` em `/ask`: as fontes oficiais voltam em `external_sources` e, se a base local não responder, a primeira fonte fundamenta a resposta. Páginas encontradas podem ser importadas com `/external/microsoft-learn/import`, que usa `microsoft_docs_fetch`, divide o Markdown em trechos e indexa o conteúdo no SQLite.
 ## Geração opcional com LLM
 
 Sem chave configurada, o projeto usa a resposta extrativa. Para habilitar um provedor compatível com a API da OpenAI:
@@ -131,7 +144,7 @@ streamlit run streamlit_app.py
 python -m unittest discover -s tests -v
 ```
 
-Os testes cobrem resposta com fontes, fallback, conjunto de avaliação, busca híbrida com embedder controlado, parsing de DOCX, upload/indexação/pergunta/remoção pela API, feedback e métricas.
+Os testes cobrem resposta com fontes, fallback, conjunto de avaliação, busca híbrida com embedder controlado, parsing de DOCX, upload/indexação/pergunta/remoção pela API, fonte externa Microsoft Learn com cliente controlado, feedback e métricas.
 
 ## Docker
 
@@ -149,6 +162,7 @@ app/
   embeddings.py   provedor local de embeddings FastEmbed/ONNX
   knowledge.py    leitura, seções e chunking
   main.py         API FastAPI
+  microsoft_learn.py cliente MCP da documentação oficial
   retrieval.py    busca lexical TF-IDF e híbrida semântica
   uploads.py      extração de TXT, Markdown, PDF e DOCX
 data/
@@ -171,8 +185,9 @@ streamlit_app.py
 - PDFs escaneados sem camada de texto precisam de OCR antes da indexação.
 - A demo pública não chama um LLM, para não expor chave nem gerar custo.
 - Em produção, seriam necessários autenticação, controle de acesso por documento, revisão editorial da base, observabilidade e avaliação com perguntas reais anonimizadas.
-- Próximos passos naturais: autenticação para upload, sincronização com SharePoint/Confluence/Notion, painel de perguntas sem resposta e avaliação maior de qualidade.
+- A fonte externa depende da disponibilidade e do formato das ferramentas do Microsoft Learn MCP; se ela falhar, a base local continua respondendo.
+- Próximos passos naturais: autenticação para upload/importação, sincronização com SharePoint/Confluence/Notion, painel de perguntas sem resposta e avaliação maior de qualidade.
 
 ## Tecnologias
 
-Python, FastAPI, FastEmbed, ONNX, MiniLM, scikit-learn, SQLite, pypdf, python-docx, Streamlit, HTML, CSS e JavaScript.
+Python, FastAPI, FastEmbed, ONNX, MiniLM, Microsoft Learn MCP, scikit-learn, SQLite, pypdf, python-docx, Streamlit, HTML, CSS e JavaScript.

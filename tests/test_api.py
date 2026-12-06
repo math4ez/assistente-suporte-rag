@@ -68,3 +68,38 @@ class ApiTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExternalSourceApiTest(unittest.TestCase):
+    def test_microsoft_learn_search_and_ask_fallback(self):
+        from app import main
+        from app.microsoft_learn import ExternalResult
+
+        original_search = main.microsoft_learn.search
+        main.microsoft_learn.search = lambda query, limit=3: [
+            ExternalResult(
+                title="Outlook não sincroniza",
+                excerpt="Verifique a conexão e reinicie o Outlook.",
+                url="https://learn.microsoft.com/troubleshoot/outlook",
+            )
+        ]
+        try:
+            search = TestClient(app).post(
+                "/external/microsoft-learn/search",
+                json={"query": "Outlook não sincroniza", "limit": 1},
+            )
+            self.assertEqual(search.status_code, 200)
+            self.assertEqual(search.json()["provider"], "Microsoft Learn MCP")
+
+            answer = TestClient(app).post(
+                "/ask",
+                json={
+                    "question": "zxqw vbnm kjhg",
+                    "include_external": True,
+                },
+            )
+            self.assertEqual(answer.status_code, 200)
+            self.assertEqual(answer.json()["mode"], "external")
+            self.assertEqual(len(answer.json()["external_sources"]), 1)
+        finally:
+            main.microsoft_learn.search = original_search

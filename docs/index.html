@@ -31,7 +31,7 @@
   .examples{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.examples button{padding:7px 10px;border:1px solid var(--line);border-radius:99px;background:#fff;color:#554657;font-size:12px;cursor:pointer}.examples button:hover{border-color:var(--plum);color:var(--plum-dark)}
   .ask-actions{display:flex;gap:9px}.primary,.secondary{min-height:44px;border-radius:5px;padding:10px 14px;font-weight:700;cursor:pointer}.primary{flex:1;border:1px solid var(--plum);background:var(--plum);color:#fff}.primary:hover{background:var(--plum-dark)}.secondary{border:1px solid #b9a8bb;background:#fff;color:var(--plum-dark)}
   .source-list{padding:12px}.empty{padding:8px 5px;color:var(--muted);font:13px/1.6 Arial}
-  .source{padding:12px;border:1px solid #e7dce7;border-radius:5px;margin-bottom:9px;background:#fffdfd}.source strong{display:block;font:700 13px Arial}.source span{display:block;margin:3px 0 8px;color:var(--plum);font:11px Arial;text-transform:uppercase;letter-spacing:.05em}.source p{margin:0;color:#554657;font:12px/1.55 Arial}.score{margin-top:9px;color:var(--muted);font:11px Arial}
+  .source{padding:12px;border:1px solid #e7dce7;border-radius:5px;margin-bottom:9px;background:#fffdfd}.source strong{display:block;font:700 13px Arial}.source span{display:block;margin:3px 0 8px;color:var(--plum);font:11px Arial;text-transform:uppercase;letter-spacing:.05em}.source p{margin:0;color:#554657;font:12px/1.55 Arial}.source a{display:inline-block;margin-top:9px;color:var(--plum-dark);font:700 12px Arial}.score{margin-top:9px;color:var(--muted);font:11px Arial}
   .feedback{display:none;padding:14px 17px;border-top:1px solid var(--line);font:13px Arial}.feedback p{margin:0 0 10px}.feedback-actions{display:flex;gap:8px}.feedback button{flex:1;padding:9px;border:1px solid var(--line);border-radius:5px;background:#fff;cursor:pointer}.feedback button.selected{border-color:var(--plum);background:var(--plum-soft);color:var(--plum-dark);font-weight:700}
   .upload-box{padding:14px 17px;border-top:1px solid var(--line);background:#fcfafb}
   .upload-box h3{margin:0 0 6px;font:700 14px Arial}.upload-box p{margin:0 0 11px;color:var(--muted);font:12px/1.5 Arial}
@@ -39,7 +39,7 @@
   .upload-actions button{min-height:40px;border-radius:5px;padding:8px 10px;font-weight:700;cursor:pointer}
   #indexButton{border:1px solid var(--plum);background:var(--plum);color:#fff}#semanticButton{border:1px solid #b9a8bb;background:#fff;color:var(--plum-dark)}
   .upload-actions button:disabled{opacity:.55;cursor:wait}.upload-status{margin-top:10px!important;color:#554657!important}
-  .uploaded-list{display:grid;gap:7px;margin-top:10px}.uploaded-item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border:1px solid #e7dce7;border-radius:5px;background:#fff;font:12px Arial}.uploaded-item button{border:0;background:transparent;color:var(--plum-dark);font-weight:700;cursor:pointer}
+  .external-box{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}.external-toggle{display:flex;gap:8px;align-items:flex-start;font:700 13px Arial;cursor:pointer}.external-toggle input{margin-top:2px}.external-status{margin-top:7px!important}.uploaded-list{display:grid;gap:7px;margin-top:10px}.uploaded-item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border:1px solid #e7dce7;border-radius:5px;background:#fff;font:12px Arial}.uploaded-item button{border:0;background:transparent;color:var(--plum-dark);font-weight:700;cursor:pointer}
   .method{display:grid;grid-template-columns:230px 1fr;gap:24px;margin-top:18px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:6px}.method h2{margin:0;font:700 15px Arial}.method p{margin:0;color:var(--muted);font:13px/1.65 Arial}
   footer{display:flex;justify-content:space-between;gap:16px;margin-top:18px;color:var(--muted);font:13px Arial}
   @media(max-width:1020px){.layout{grid-template-columns:210px 1fr}.sources-panel{grid-column:1/-1}.source-list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.source{margin:0}}
@@ -68,6 +68,10 @@
         </div>
         <p class="upload-status" id="uploadStatus">Busca lexical ativa. A busca semântica baixa um modelo multíngue de cerca de 118 MB na primeira vez.</p>
         <div class="uploaded-list" id="uploadedList"></div>
+        <div class="external-box">
+          <label class="external-toggle"><input id="externalToggle" type="checkbox" checked> Consultar Microsoft Learn</label>
+          <p class="external-status" id="externalStatus">Fonte oficial conectada via MCP. A pergunta é enviada ao Microsoft Learn para buscar documentação atual.</p>
+        </div>
       </div>
     </aside>
     <section class="panel" aria-labelledby="conversation-title">
@@ -88,7 +92,7 @@
       <div class="feedback" id="feedback"><p>Esta resposta ajudou?</p><div class="feedback-actions"><button type="button" data-helpful="true">Sim, resolveu</button><button type="button" data-helpful="false">Não resolveu</button></div></div>
     </aside>
   </div>
-  <section class="method"><h2>Como funciona</h2><p>A base começa com 12 procedimentos fictícios divididos em 48 trechos e aceita novos documentos TXT, Markdown, PDF e DOCX. A versão em Python usa embeddings multíngues MiniLM, busca híbrida semântica/lexical, SQLite para documentos enviados e vetores, além de geração opcional com LLM. Nesta demo, o upload e a resposta extrativa rodam no navegador; a busca semântica é opcional porque baixa um modelo de cerca de 118 MB na primeira ativação.</p></section>
+  <section class="method"><h2>Como funciona</h2><p>A base começa com 12 procedimentos fictícios divididos em 48 trechos e aceita novos documentos TXT, Markdown, PDF e DOCX. A versão em Python usa embeddings multíngues MiniLM, busca híbrida semântica/lexical, SQLite para documentos enviados e vetores, além de geração opcional com LLM. Nesta demo, o upload e a resposta extrativa rodam no navegador; a busca semântica é opcional porque baixa um modelo de cerca de 118 MB na primeira ativação. Com a opção ativada, a demo também consulta em tempo real a documentação oficial pelo Microsoft Learn MCP e mostra os links das fontes.</p></section>
   <footer><span>Projeto de <a href="https://math4ez.github.io/Portfolio-PRINCIPAL/">Matheus Brasil</a></span><span>Base fictícia, sem procedimentos internos do TRT1-RJ.</span></footer>
 </main>
 <script>
@@ -103,6 +107,9 @@ let docFreq = {};
 let semanticExtractor = null;
 let semanticEmbeddings = null;
 let semanticStale = true;
+let microsoftSessionId = null;
+let microsoftInitialized = false;
+let microsoftSequence = 0;
 
 function normalize(text){return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
 function tokens(text){return normalize(text).match(/[a-z0-9]+/g)?.filter(t=>t.length>2&&!STOP.has(t))||[];}
@@ -155,7 +162,65 @@ function addMessage(role,text){
 function renderSources(sources){
   const box=document.getElementById('sources');
   if(!sources.length){box.innerHTML='<p class="empty">Nenhuma fonte atingiu o nível mínimo de relevância. Por isso, o assistente não inventou uma resposta.</p>';return;}
-  box.innerHTML=sources.map((s,i)=>`<article class="source"><strong>[${i+1}] ${escapeHtml(s.title)}</strong><span>${escapeHtml(s.category)} · ${escapeHtml(s.section)}</span><p>${escapeHtml(s.text)}</p><div class="score">Relevância: ${(s.semanticScore!==null&&s.semanticScore!==undefined)?`semântica ${s.semanticScore.toFixed(2)} · lexical ${s.lexicalScore.toFixed(2)}`:(s.score>=4?'alta':s.score>=2?'média':'baixa')}</div></article>`).join('');
+  box.innerHTML=sources.map((s,i)=>`<article class="source"><strong>[${i+1}] ${escapeHtml(s.title)}</strong><span>${escapeHtml(s.category)} · ${escapeHtml(s.section)}</span><p>${escapeHtml(s.text)}</p>${s.url?`<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">Abrir fonte oficial</a>`:''}<div class="score">${s.url?'Fonte externa em tempo real':`Relevância: ${(s.semanticScore!==null&&s.semanticScore!==undefined)?`semântica ${s.semanticScore.toFixed(2)} · lexical ${s.lexicalScore.toFixed(2)}`:(s.score>=4?'alta':s.score>=2?'média':'baixa')}`}</div></article>`).join('');
+}
+
+function cleanExternalText(text){
+  const textarea=document.createElement('textarea');textarea.innerHTML=text||'';
+  let cleaned=textarea.value
+    .replace(/!\[[^\]]*\]\([^)]*\)/g,'')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g,'$1')
+    .replace(/^#{1,6}\s+/gm,'')
+    .replace(/\*\*/g,'')
+    .replace(/\n{3,}/g,'\n\n')
+    .trim();
+  if(cleaned.length>1100)cleaned=cleaned.slice(0,1100).replace(/\s+\S*$/,'')+'…';
+  return cleaned;
+}
+async function microsoftRequest(method,params={},notification=false){
+  microsoftSequence+=1;
+  const payload={jsonrpc:'2.0',method,params};
+  if(!notification)payload.id=microsoftSequence;
+  const headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream','MCP-Protocol-Version':'2025-03-26'};
+  if(microsoftSessionId)headers['Mcp-Session-Id']=microsoftSessionId;
+  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),25000);
+  try{
+    const response=await fetch('https://learn.microsoft.com/api/mcp?maxTokenBudget=3000',{method:'POST',headers,body:JSON.stringify(payload),signal:controller.signal});
+    microsoftSessionId=response.headers.get('mcp-session-id')||microsoftSessionId;
+    const body=await response.text();
+    if(!response.ok)throw new Error(`Microsoft Learn HTTP ${response.status}`);
+    if(!body.trim())return null;
+    const dataLine=body.split('\n').find(line=>line.startsWith('data:'));
+    const data=JSON.parse(dataLine?dataLine.slice(5).trim():body);
+    if(data.error)throw new Error(data.error.message||'Erro no Microsoft Learn');
+    return data;
+  }finally{clearTimeout(timeout);}
+}
+async function searchMicrosoftLearn(question){
+  const status=document.getElementById('externalStatus');
+  status.textContent='Consultando documentação oficial no Microsoft Learn...';
+  if(!microsoftInitialized){
+    await microsoftRequest('initialize',{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'assistente-suporte-rag-demo',version:'2.0.0'}});
+    await microsoftRequest('notifications/initialized',{},true);
+    const tools=await microsoftRequest('tools/list');
+    const names=(tools?.result?.tools||[]).map(tool=>tool.name);
+    if(!names.includes('microsoft_docs_search'))throw new Error('Busca do Microsoft Learn indisponível.');
+    microsoftInitialized=true;
+  }
+  const response=await microsoftRequest('tools/call',{name:'microsoft_docs_search',arguments:{query:question}});
+  const text=(response?.result?.content||[]).filter(item=>item.type==='text').map(item=>item.text).join('\n');
+  const payload=JSON.parse(text);
+  const seen=new Set();const results=[];
+  for(const item of payload.results||[]){
+    const url=item.contentUrl||item.url||'';
+    const excerpt=cleanExternalText(item.content||'');
+    if(!url||!excerpt||seen.has(url))continue;
+    seen.add(url);
+    results.push({title:item.title||'Microsoft Learn',category:'Microsoft Learn',section:'Fonte oficial',text:excerpt,url,score:1,lexicalScore:null,semanticScore:null});
+    if(results.length>=3)break;
+  }
+  status.textContent=results.length?`Microsoft Learn conectado: ${results.length} fonte(s) oficial(is) encontrada(s).`:'Microsoft Learn conectado, mas sem resultado para esta pergunta.';
+  return results;
 }
 async function ask(){
   const input=document.getElementById('question');const question=input.value.trim();
@@ -165,14 +230,24 @@ async function ask(){
   if(semanticExtractor){
     try{semanticScores=await semanticSearchScores(question);}catch(error){console.warn('Busca semântica indisponível',error);}
   }
-  const sources=retrieve(question,semanticScores);renderSources(sources);
+  const externalPromise=document.getElementById('externalToggle').checked
+    ? searchMicrosoftLearn(question).catch(error=>{console.warn(error);document.getElementById('externalStatus').textContent='Microsoft Learn indisponível agora. A base local continua ativa.';return [];})
+    : Promise.resolve([]);
+  const sources=retrieve(question,semanticScores);
+  const externalSources=await externalPromise;
+  renderSources([...sources,...externalSources]);
   let answer;
-  if(!sources.length){
+  if(!sources.length&&externalSources.length){
+    const first=externalSources[0];
+    answer=`Encontrei uma orientação oficial relacionada a “${first.title}”.\n\n${first.text}\n\nFonte: ${first.url}`;
+    lastTicket=`Preciso de ajuda com a seguinte solicitação: ${question}\nConsultei a documentação oficial (${first.title}), mas o problema não foi resolvido.`;
+  }else if(!sources.length){
     answer='Não encontrei uma orientação confiável na base de conhecimento para essa pergunta. Para não inventar um procedimento, abra um chamado informando o sistema afetado, o horário e a mensagem de erro.';
     lastTicket=`Preciso de ajuda com a seguinte solicitação: ${question}`;
   }else{
     const lines=[`Encontrei uma orientação relacionada a “${sources[0].title}”.`];
     sources.slice(0,3).forEach((s,i)=>lines.push(`\n${s.section}: ${s.text} [${i+1}]`));
+    if(externalSources.length)lines.push(`\nFonte oficial relacionada: ${externalSources[0].title} — ${externalSources[0].url}`);
     lines.push('\nSe o problema continuar, abra um chamado informando o que já foi tentado.');
     answer=lines.join('\n');
     const titles=[...new Set(sources.map(s=>s.title))].join(', ');
@@ -371,7 +446,7 @@ document.querySelectorAll('#feedback button').forEach(b=>b.addEventListener('cli
   document.querySelectorAll('#feedback button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');
   try{const key='assistenteRagFeedback';const data=JSON.parse(localStorage.getItem(key)||'[]');data.push({question:lastQuestion,helpful:b.dataset.helpful==='true',at:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(data));}catch(e){}
 }));
-addMessage('assistant','Olá. Descreva o problema de suporte, envie um documento para indexar ou ative a busca semântica. Mostro as fontes usadas e, se não encontrar uma resposta confiável, encaminho você para a abertura de chamado.');
+addMessage('assistant','Olá. Descreva o problema de suporte, envie um documento para indexar ou consulte a documentação oficial do Microsoft Learn. Mostro as fontes usadas e, se não encontrar uma resposta confiável, encaminho você para a abertura de chamado.');
 const params=new URLSearchParams(location.search);const example=params.get('exemplo');
 const examples={vpn:'Minha VPN não conecta quando trabalho de casa',senha:'Esqueci minha senha e não consigo entrar',phishing:'Recebi um e-mail estranho pedindo para clicar em um link'};
 if(example&&examples[example]){document.getElementById('question').value=examples[example];ask();}

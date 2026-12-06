@@ -144,6 +144,7 @@ def parse_text_document(
     category: str,
     source: str,
     text: str,
+    origin: str = "upload",
 ) -> Document:
     """Converte Markdown/texto em seções usando títulos quando existirem."""
     normalized = text.replace("\r\n", "\n").replace("\r", "\n").strip()
@@ -169,4 +170,5 @@ def parse_text_document(
         category=category,
         source=source,
         sections=sections,
+        origin=origin,
     )

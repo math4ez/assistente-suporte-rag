@@ -133,6 +133,7 @@ class KnowledgeStore:
                     source TEXT NOT NULL,
                     filename TEXT NOT NULL,
                     content_hash TEXT NOT NULL UNIQUE,
+                    origin TEXT NOT NULL DEFAULT 'upload',
                     created_at TEXT NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS uploaded_chunks (
@@ -146,6 +147,15 @@ class KnowledgeStore:
                 );
                 """
             )
+            columns = {
+                row[1]
+                for row in connection.execute("PRAGMA table_info(uploaded_documents)")
+            }
+            if "origin" not in columns:
+                connection.execute(
+                    "ALTER TABLE uploaded_documents "
+                    "ADD COLUMN origin TEXT NOT NULL DEFAULT 'upload'"
+                )
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.path)
@@ -168,8 +178,8 @@ class KnowledgeStore:
             connection.execute(
                 """
                 INSERT INTO uploaded_documents
-                    (id, title, category, source, filename, content_hash, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                    (id, title, category, source, filename, content_hash, origin, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     document.document_id,
@@ -178,6 +188,7 @@ class KnowledgeStore:
                     document.source,
                     filename,
                     content_hash,
+                    document.origin,
                     datetime.now(timezone.utc).isoformat(),
                 ),
             )
@@ -229,7 +240,7 @@ class KnowledgeStore:
                         category=row["category"],
                         source=row["source"],
                         chunks=chunks,
-                        origin="upload",
+                        origin=row["origin"] if "origin" in row.keys() else "upload",
                     )
                 )
             return result
