@@ -22,28 +22,28 @@
   .panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 3px rgba(60,35,55,.06)}
   .panel-head{padding:15px 17px;border-bottom:1px solid var(--line)}.panel-head h2{margin:0;font:700 15px Arial}.panel-head p{margin:4px 0 0;color:var(--muted);font:12px/1.45 Arial}
   .topics{padding:10px}.topic{width:100%;display:block;padding:10px;border:0;border-radius:4px;background:transparent;color:#443847;text-align:left;font-size:13px;cursor:pointer}.topic:hover{background:var(--plum-soft);color:var(--plum-dark)}.topic small{display:block;margin-top:2px;color:var(--muted)}
-  .transcript{min-height:430px;max-height:620px;overflow:auto;padding:20px}
+  .transcript{min-height:240px;max-height:620px;overflow:auto;padding:20px}
   .message{display:grid;grid-template-columns:74px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid #eee5ee}.message:first-child{padding-top:0}
   .role{color:var(--muted);font:800 11px Arial;letter-spacing:.07em;text-transform:uppercase;padding-top:3px}.message.user .role{color:var(--gold)}.message.assistant .role{color:var(--plum)}
   .message-body{font:15px/1.65 Arial;white-space:pre-wrap}.message-body strong{color:var(--plum-dark)}
   .ask{padding:16px;border-top:1px solid var(--line);background:#fcfafb}
   label{display:block;margin-bottom:8px;font:700 13px Arial}textarea{width:100%;min-height:76px;resize:vertical;border:1px solid #b9a8bb;border-radius:5px;padding:12px;color:var(--ink);font-size:15px;line-height:1.5}textarea:focus{outline:3px solid rgba(109,46,92,.16);border-color:var(--plum)}
   .examples{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.examples button{padding:7px 10px;border:1px solid var(--line);border-radius:99px;background:#fff;color:#554657;font-size:12px;cursor:pointer}.examples button:hover{border-color:var(--plum);color:var(--plum-dark)}
-  .ask-actions{display:flex;gap:9px}.primary,.secondary{min-height:44px;border-radius:5px;padding:10px 14px;font-weight:700;cursor:pointer}.primary{flex:1;border:1px solid var(--plum);background:var(--plum);color:#fff}.primary:hover{background:var(--plum-dark)}.secondary{border:1px solid #b9a8bb;background:#fff;color:var(--plum-dark)}
+  .ask-actions{display:flex;gap:9px}.primary[disabled]{opacity:.72;cursor:wait}.primary.loading::before{content:'';display:inline-block;width:13px;height:13px;margin-right:8px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;vertical-align:-2px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid rgba(109,46,92,.22);outline-offset:2px}.primary,.secondary{min-height:44px;border-radius:5px;padding:10px 14px;font-weight:700;cursor:pointer}.primary{flex:1;border:1px solid var(--plum);background:var(--plum);color:#fff}.primary:hover{background:var(--plum-dark)}.secondary{border:1px solid #b9a8bb;background:#fff;color:var(--plum-dark)}
   .source-list{padding:12px}.empty{padding:8px 5px;color:var(--muted);font:13px/1.6 Arial}
-  .source{padding:12px;border:1px solid #e7dce7;border-radius:5px;margin-bottom:9px;background:#fffdfd}.source strong{display:block;font:700 13px Arial}.source span{display:block;margin:3px 0 8px;color:var(--plum);font:11px Arial;text-transform:uppercase;letter-spacing:.05em}.source p{margin:0;color:#554657;font:12px/1.55 Arial}.source a{display:inline-block;margin-top:9px;color:var(--plum-dark);font:700 12px Arial}.score{margin-top:9px;color:var(--muted);font:11px Arial}
+  .source{padding:12px;border:1px solid #e7dce7;border-radius:5px;margin-bottom:9px;background:#fffdfd}.source strong{display:block;font:700 13px Arial}.source span{display:block;margin:3px 0 8px;color:var(--plum);font:11px Arial;text-transform:uppercase;letter-spacing:.05em}.source p{margin:0;color:#554657;font:12px/1.55 Arial}.source.external-source p{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}.source a{display:inline-block;margin-top:9px;color:var(--plum-dark);font:700 12px Arial}.score{margin-top:9px;color:var(--muted);font:11px Arial}
   .feedback{display:none;padding:14px 17px;border-top:1px solid var(--line);font:13px Arial}.feedback p{margin:0 0 10px}.feedback-actions{display:flex;gap:8px}.feedback button{flex:1;padding:9px;border:1px solid var(--line);border-radius:5px;background:#fff;cursor:pointer}.feedback button.selected{border-color:var(--plum);background:var(--plum-soft);color:var(--plum-dark);font-weight:700}
   .upload-box{padding:14px 17px;border-top:1px solid var(--line);background:#fcfafb}
   .upload-box h3{margin:0 0 6px;font:700 14px Arial}.upload-box p{margin:0 0 11px;color:var(--muted);font:12px/1.5 Arial}
-  .upload-box input[type=file]{width:100%;font:12px Arial}.upload-actions{display:grid;gap:8px;margin-top:11px}
+  .file-picker{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 11px;border:1px dashed #b9a8bb;border-radius:5px;background:#fff;color:var(--plum-dark);font:700 12px Arial;cursor:pointer}.file-picker span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file-picker small{flex:none;color:var(--muted);font-weight:400}.upload-box input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.file-picker:focus-within{outline:3px solid rgba(109,46,92,.16);border-color:var(--plum)}.upload-actions{display:grid;gap:8px;margin-top:11px}
   .upload-actions button{min-height:40px;border-radius:5px;padding:8px 10px;font-weight:700;cursor:pointer}
   #indexButton{border:1px solid var(--plum);background:var(--plum);color:#fff}#semanticButton{border:1px solid #b9a8bb;background:#fff;color:var(--plum-dark)}
   .upload-actions button:disabled{opacity:.55;cursor:wait}.upload-status{margin-top:10px!important;color:#554657!important}
-  .external-box{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}.external-toggle{display:flex;gap:8px;align-items:flex-start;font:700 13px Arial;cursor:pointer}.external-toggle input{margin-top:2px}.external-status{margin-top:7px!important}.uploaded-list{display:grid;gap:7px;margin-top:10px}.uploaded-item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border:1px solid #e7dce7;border-radius:5px;background:#fff;font:12px Arial}.uploaded-item button{border:0;background:transparent;color:var(--plum-dark);font-weight:700;cursor:pointer}
+  .tools-details{border-top:1px solid var(--line)}.tools-details>summary{padding:14px 17px;color:var(--plum-dark);font:700 13px Arial;cursor:pointer;list-style:none}.tools-details>summary::-webkit-details-marker{display:none}.tools-details>summary::after{content:'+';float:right;font-size:16px;line-height:1}.tools-details[open]>summary::after{content:'−'}.tools-details .upload-box{border-top:0;padding-top:2px}.external-box{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}.external-box-visible{margin:0;padding:14px 17px;background:#fcfafb}.external-box-visible p{margin:7px 0 0;color:var(--muted);font:12px/1.5 Arial}.external-toggle{display:flex;gap:8px;align-items:flex-start;font:700 13px Arial;cursor:pointer}.external-toggle input{margin-top:2px}.external-status{margin-top:7px!important}.uploaded-list{display:grid;gap:7px;margin-top:10px}.uploaded-item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border:1px solid #e7dce7;border-radius:5px;background:#fff;font:12px Arial}.uploaded-item button{border:0;background:transparent;color:var(--plum-dark);font-weight:700;cursor:pointer}
   .method{display:grid;grid-template-columns:230px 1fr;gap:24px;margin-top:18px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:6px}.method h2{margin:0;font:700 15px Arial}.method p{margin:0;color:var(--muted);font:13px/1.65 Arial}
   footer{display:flex;justify-content:space-between;gap:16px;margin-top:18px;color:var(--muted);font:13px Arial}
   @media(max-width:1020px){.layout{grid-template-columns:210px 1fr}.sources-panel{grid-column:1/-1}.source-list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.source{margin:0}}
-  @media(max-width:720px){.topbar-inner,main{width:calc(100% - 28px)}.top-links{display:none}.page-head{align-items:flex-start;flex-direction:column}.kb-meta{width:100%;justify-content:space-between}.layout{grid-template-columns:1fr}.topics{display:grid;grid-template-columns:1fr 1fr}.transcript{min-height:360px;padding:16px}.message{grid-template-columns:82px 1fr;gap:10px}.ask-actions{flex-direction:column}.source-list{grid-template-columns:1fr}.method{grid-template-columns:1fr;gap:8px}footer{flex-direction:column}h1{font-size:30px}}
+  @media(max-width:720px){.topbar-inner,main{width:calc(100% - 28px)}.top-links{display:none}.page-head{align-items:flex-start;flex-direction:column}.kb-meta{width:100%;justify-content:space-between}.layout{grid-template-columns:1fr}.conversation-panel{order:1}.nav-panel{order:2}.sources-panel{order:3}.topics{display:grid;grid-template-columns:1fr 1fr}.transcript{min-height:240px;padding:16px}.message{grid-template-columns:82px 1fr;gap:10px}.ask-actions{flex-direction:column}.source-list{grid-template-columns:1fr}.method{grid-template-columns:1fr;gap:8px}footer{flex-direction:column}h1{font-size:30px}}
 </style>
 </head>
 <body>
@@ -57,24 +57,27 @@
     <div class="kb-meta"><div><span>Documentos</span><strong id="docCount">12 guias</strong></div><div><span>Trechos</span><strong id="chunkCount">48 seções</strong></div><div><span>Busca</span><strong id="searchMode">Lexical</strong></div></div>
   </div>
   <div class="layout">
-    <aside class="panel"><div class="panel-head"><h2>Assuntos frequentes</h2><p>Selecione para preencher a pergunta.</p></div><div class="topics" id="topics"></div>
+    <aside class="panel nav-panel"><div class="panel-head"><h2>Assuntos frequentes</h2><p>Selecione para preencher a pergunta.</p></div><div class="topics" id="topics"></div>
+      <details class="tools-details">
+        <summary>Ferramentas da base</summary>
       <div class="upload-box">
         <h3>Adicionar documento</h3>
         <p>Envie TXT, Markdown, PDF ou DOCX de até 5 MB. O arquivo é dividido em trechos e indexado somente nesta sessão do navegador.</p>
-        <input id="documentFile" type="file" accept=".txt,.md,.markdown,.pdf,.docx">
+        <label class="file-picker"><span id="fileName">Selecionar arquivo</span><small>TXT · MD · PDF · DOCX</small><input id="documentFile" type="file" accept=".txt,.md,.markdown,.pdf,.docx"></label>
         <div class="upload-actions">
           <button id="indexButton" type="button">Indexar documento</button>
           <button id="semanticButton" type="button">Ativar busca semântica</button>
         </div>
         <p class="upload-status" id="uploadStatus">Busca lexical ativa. A busca semântica baixa um modelo multíngue de cerca de 118 MB na primeira vez.</p>
         <div class="uploaded-list" id="uploadedList"></div>
-        <div class="external-box">
-          <label class="external-toggle"><input id="externalToggle" type="checkbox" checked> Consultar Microsoft Learn</label>
-          <p class="external-status" id="externalStatus">Fonte oficial conectada via MCP. A pergunta é enviada ao Microsoft Learn para buscar documentação atual.</p>
-        </div>
+      </div>
+      </details>
+      <div class="external-box external-box-visible">
+        <label class="external-toggle"><input id="externalToggle" type="checkbox" checked> Consultar Microsoft Learn</label>
+        <p class="external-status" id="externalStatus">Fonte oficial conectada via MCP. A pergunta é enviada ao Microsoft Learn para buscar documentação atual.</p>
       </div>
     </aside>
-    <section class="panel" aria-labelledby="conversation-title">
+    <section class="panel conversation-panel" aria-labelledby="conversation-title">
       <div class="panel-head"><h2 id="conversation-title">Consulta ao suporte</h2><p>Não informe senha, código de autenticação ou dados sigilosos.</p></div>
       <div class="transcript" id="transcript" aria-live="polite"></div>
       <div class="ask">
@@ -162,7 +165,7 @@ function addMessage(role,text){
 function renderSources(sources){
   const box=document.getElementById('sources');
   if(!sources.length){box.innerHTML='<p class="empty">Nenhuma fonte atingiu o nível mínimo de relevância. Por isso, o assistente não inventou uma resposta.</p>';return;}
-  box.innerHTML=sources.map((s,i)=>`<article class="source"><strong>[${i+1}] ${escapeHtml(s.title)}</strong><span>${escapeHtml(s.category)} · ${escapeHtml(s.section)}</span><p>${escapeHtml(s.text)}</p>${s.url?`<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">Abrir fonte oficial</a>`:''}<div class="score">${s.url?'Fonte externa em tempo real':`Relevância: ${(s.semanticScore!==null&&s.semanticScore!==undefined)?`semântica ${s.semanticScore.toFixed(2)} · lexical ${s.lexicalScore.toFixed(2)}`:(s.score>=4?'alta':s.score>=2?'média':'baixa')}`}</div></article>`).join('');
+  box.innerHTML=sources.map((s,i)=>`<article class="source${s.url?' external-source':''}"><strong>[${i+1}] ${escapeHtml(s.title)}</strong><span>${escapeHtml(s.category)} · ${escapeHtml(s.section)}</span><p>${escapeHtml(s.text)}</p>${s.url?`<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">Abrir fonte oficial</a>`:''}<div class="score">${s.url?'Fonte externa em tempo real':`Relevância: ${(s.semanticScore!==null&&s.semanticScore!==undefined)?`semântica ${s.semanticScore.toFixed(2)} · lexical ${s.lexicalScore.toFixed(2)}`:(s.score>=4?'alta':s.score>=2?'média':'baixa')}`}</div></article>`).join('');
 }
 
 function cleanExternalText(text){
@@ -174,7 +177,7 @@ function cleanExternalText(text){
     .replace(/\*\*/g,'')
     .replace(/\n{3,}/g,'\n\n')
     .trim();
-  if(cleaned.length>1100)cleaned=cleaned.slice(0,1100).replace(/\s+\S*$/,'')+'…';
+  if(cleaned.length>650)cleaned=cleaned.slice(0,650).replace(/\s+\S*$/,'')+'…';
   return cleaned;
 }
 async function microsoftRequest(method,params={},notification=false){
@@ -225,6 +228,9 @@ async function searchMicrosoftLearn(question){
 async function ask(){
   const input=document.getElementById('question');const question=input.value.trim();
   if(!question){alert('Descreva sua dúvida ou escolha um assunto frequente.');return;}
+  const askButton=document.getElementById('askButton');const originalAskText=askButton.textContent;
+  askButton.disabled=true;askButton.classList.add('loading');askButton.textContent=document.getElementById('externalToggle').checked?'Consultando base e Microsoft Learn...':'Consultando base...';
+  try{
   lastQuestion=question;addMessage('user',question);
   let semanticScores=null;
   if(semanticExtractor){
@@ -257,6 +263,9 @@ async function ask(){
   document.getElementById('feedback').style.display='block';
   document.querySelectorAll('#feedback button').forEach(b=>b.classList.remove('selected'));
   input.value='';
+  }finally{
+    askButton.disabled=false;askButton.classList.remove('loading');askButton.textContent=originalAskText;
+  }
 }
 
 function splitLongText(text,maxChars=900,overlap=120){
@@ -422,6 +431,10 @@ async function enableSemanticSearch(){
     button.disabled=false;
   }
 }
+document.getElementById('documentFile').addEventListener('change',event=>{
+  const file=event.target.files[0];
+  document.getElementById('fileName').textContent=file?file.name:'Selecionar arquivo';
+});
 document.getElementById('indexButton').addEventListener('click',indexUploadedDocument);
 document.getElementById('semanticButton').addEventListener('click',enableSemanticSearch);
 renderUploadedList();
