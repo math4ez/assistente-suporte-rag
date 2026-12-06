@@ -177,6 +177,80 @@ tests/
 streamlit_app.py
 ```
 
+## Decisões de arquitetura
+
+### 1. Como foi moldado o banco de dados?
+
+A base inicial são 12 guias fictícios em Markdown, divididos em 48 trechos.
+Na versão Python, o SQLite guarda quatro tabelas: `interactions` (pergunta,
+resposta, confiança, modo e data), `feedback` (avaliação ligada à interação),
+`uploaded_documents` (título, categoria, origem, arquivo, hash e data) e
+`uploaded_chunks` (seção, texto, palavras-chave, embedding em `BLOB` e modelo
+usado). O hash único evita documentos duplicados e a exclusão de um documento
+remove seus trechos em cascata. A similaridade dos vetores é calculada em
+memória com NumPy; para uma base maior, a evolução natural é PostgreSQL com
+`pgvector` ou um banco vetorial como Qdrant. Na demo pública, documentos
+enviados ficam somente na sessão do navegador.
+
+### 2. Como foi resolvida a parte de autenticação?
+
+A autenticação ainda não foi implementada. A demo é pública e, na API Python,
+perguntas, upload, importação e exclusão não exigem login nem permissões. Por
+isso, essa API não deve ser exposta publicamente sem uma camada de acesso. O
+Microsoft Learn MCP não exige chave; a chave do LLM opcional fica somente em
+variável de ambiente. Para produção, o desenho previsto é SSO/OAuth2 ou
+Microsoft Entra ID, com perfil administrador para upload, importação e
+exclusão, além de auditoria e limites de uso.
+
+### 3. Como foram integrados os serviços externos, se houver?
+
+A principal integração é o Microsoft Learn MCP, fonte oficial de documentação
+da Microsoft. O cliente inicializa a sessão MCP, confirma as ferramentas com
+`tools/list`, busca com `microsoft_docs_search` e importa páginas com
+`microsoft_docs_fetch`. A demo consulta o serviço diretamente pelo navegador;
+o backend Python expõe endpoints próprios de busca e importação e pode incluir
+fontes oficiais na resposta. Também há download/cache do modelo local de
+embeddings, geração opcional por API compatível com OpenAI e encaminhamento do
+texto do chamado para a triagem por `sessionStorage`. A API FastAPI deste
+projeto não está hospedada publicamente; a demo ao vivo é estática e chama o
+Microsoft Learn diretamente.
+
+### 4. Como foram tratados os erros?
+
+Se nenhum trecho atinge o limiar de relevância, o assistente responde com
+fallback e sugere abrir chamado, em vez de inventar um procedimento. Se o
+modelo de embeddings falhar, a busca volta para TF-IDF lexical. Se o Microsoft
+Learn falhar, a base local continua respondendo e a interface informa a
+indisponibilidade. Se o LLM opcional falhar, é usada a resposta extrativa.
+Uploads vazios, acima de 5 MB, em formato não suportado, corrompidos ou sem
+texto extraível são rejeitados; duplicados retornam conflito. A API usa
+respostas controladas para documento não encontrado, arquivo inválido,
+duplicidade e falha do serviço externo.
+
+### 5. Como foi estruturado o projeto e por quê?
+
+O pacote `app/` separa responsabilidades: `knowledge.py` modela documentos e
+trechos; `embeddings.py` gera vetores; `retrieval.py` faz a busca lexical e
+híbrida; `assistant.py` orquestra resposta, fontes e fallback; `database.py`
+persiste dados no SQLite; `uploads.py` extrai TXT, Markdown, PDF e DOCX;
+`microsoft_learn.py` isola o cliente MCP; e `main.py` expõe a API FastAPI.
+`streamlit_app.py` é a interface Python, `docs/index.html` é a demo pública,
+`scripts/evaluate.py` avalia recuperação e fallback e `tests/` cobre API,
+upload, busca e integração. Essa separação permite testar cada parte e trocar
+banco vetorial, provedor de embeddings, fonte externa ou interface sem
+reescrever o núcleo.
+
+### 6. Como foi utilizada a IA dentro desse software?
+
+A IA principal está na recuperação semântica do RAG. O modelo multíngue MiniLM
+gera embeddings de 384 dimensões para a pergunta e para os trechos. A busca
+híbrida combina 45% de similaridade semântica com 55% de TF-IDF lexical, para
+entender paráfrases sem perder siglas e termos exatos. A resposta padrão é
+extrativa e cita as fontes recuperadas. Um LLM pode ser ativado opcionalmente
+para reescrever a resposta usando somente esses trechos, mas não é necessário
+para o sistema funcionar. Não houve treinamento nem fine-tuning de um modelo
+próprio.
+
 ## Limitações e próximos passos
 
 - A base é fictícia e não contém procedimentos internos de nenhuma organização.
