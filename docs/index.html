@@ -33,6 +33,13 @@
   .source-list{padding:12px}.empty{padding:8px 5px;color:var(--muted);font:13px/1.6 Arial}
   .source{padding:12px;border:1px solid #e7dce7;border-radius:5px;margin-bottom:9px;background:#fffdfd}.source strong{display:block;font:700 13px Arial}.source span{display:block;margin:3px 0 8px;color:var(--plum);font:11px Arial;text-transform:uppercase;letter-spacing:.05em}.source p{margin:0;color:#554657;font:12px/1.55 Arial}.score{margin-top:9px;color:var(--muted);font:11px Arial}
   .feedback{display:none;padding:14px 17px;border-top:1px solid var(--line);font:13px Arial}.feedback p{margin:0 0 10px}.feedback-actions{display:flex;gap:8px}.feedback button{flex:1;padding:9px;border:1px solid var(--line);border-radius:5px;background:#fff;cursor:pointer}.feedback button.selected{border-color:var(--plum);background:var(--plum-soft);color:var(--plum-dark);font-weight:700}
+  .upload-box{padding:14px 17px;border-top:1px solid var(--line);background:#fcfafb}
+  .upload-box h3{margin:0 0 6px;font:700 14px Arial}.upload-box p{margin:0 0 11px;color:var(--muted);font:12px/1.5 Arial}
+  .upload-box input[type=file]{width:100%;font:12px Arial}.upload-actions{display:grid;gap:8px;margin-top:11px}
+  .upload-actions button{min-height:40px;border-radius:5px;padding:8px 10px;font-weight:700;cursor:pointer}
+  #indexButton{border:1px solid var(--plum);background:var(--plum);color:#fff}#semanticButton{border:1px solid #b9a8bb;background:#fff;color:var(--plum-dark)}
+  .upload-actions button:disabled{opacity:.55;cursor:wait}.upload-status{margin-top:10px!important;color:#554657!important}
+  .uploaded-list{display:grid;gap:7px;margin-top:10px}.uploaded-item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border:1px solid #e7dce7;border-radius:5px;background:#fff;font:12px Arial}.uploaded-item button{border:0;background:transparent;color:var(--plum-dark);font-weight:700;cursor:pointer}
   .method{display:grid;grid-template-columns:230px 1fr;gap:24px;margin-top:18px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:6px}.method h2{margin:0;font:700 15px Arial}.method p{margin:0;color:var(--muted);font:13px/1.65 Arial}
   footer{display:flex;justify-content:space-between;gap:16px;margin-top:18px;color:var(--muted);font:13px Arial}
   @media(max-width:1020px){.layout{grid-template-columns:210px 1fr}.sources-panel{grid-column:1/-1}.source-list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.source{margin:0}}
@@ -47,10 +54,22 @@
 <main>
   <div class="page-head">
     <div><p class="eyebrow">Assistente com RAG · Respostas fundamentadas</p><h1>Como posso ajudar?</h1><p class="lead">Descreva o problema. O assistente consulta procedimentos de suporte, responde com fontes e encaminha para a triagem quando a base não resolve.</p></div>
-    <div class="kb-meta"><div><span>Documentos</span><strong>12 guias</strong></div><div><span>Trechos</span><strong>48 seções</strong></div><div><span>Dados</span><strong>Fictícios</strong></div></div>
+    <div class="kb-meta"><div><span>Documentos</span><strong id="docCount">12 guias</strong></div><div><span>Trechos</span><strong id="chunkCount">48 seções</strong></div><div><span>Busca</span><strong id="searchMode">Lexical</strong></div></div>
   </div>
   <div class="layout">
-    <aside class="panel"><div class="panel-head"><h2>Assuntos frequentes</h2><p>Selecione para preencher a pergunta.</p></div><div class="topics" id="topics"></div></aside>
+    <aside class="panel"><div class="panel-head"><h2>Assuntos frequentes</h2><p>Selecione para preencher a pergunta.</p></div><div class="topics" id="topics"></div>
+      <div class="upload-box">
+        <h3>Adicionar documento</h3>
+        <p>Envie TXT, Markdown, PDF ou DOCX de até 5 MB. O arquivo é dividido em trechos e indexado somente nesta sessão do navegador.</p>
+        <input id="documentFile" type="file" accept=".txt,.md,.markdown,.pdf,.docx">
+        <div class="upload-actions">
+          <button id="indexButton" type="button">Indexar documento</button>
+          <button id="semanticButton" type="button">Ativar busca semântica</button>
+        </div>
+        <p class="upload-status" id="uploadStatus">Busca lexical ativa. A busca semântica baixa um modelo multíngue de cerca de 118 MB na primeira vez.</p>
+        <div class="uploaded-list" id="uploadedList"></div>
+      </div>
+    </aside>
     <section class="panel" aria-labelledby="conversation-title">
       <div class="panel-head"><h2 id="conversation-title">Consulta ao suporte</h2><p>Não informe senha, código de autenticação ou dados sigilosos.</p></div>
       <div class="transcript" id="transcript" aria-live="polite"></div>
@@ -69,7 +88,7 @@
       <div class="feedback" id="feedback"><p>Esta resposta ajudou?</p><div class="feedback-actions"><button type="button" data-helpful="true">Sim, resolveu</button><button type="button" data-helpful="false">Não resolveu</button></div></div>
     </aside>
   </div>
-  <section class="method"><h2>Como funciona</h2><p>A base contém 12 procedimentos fictícios divididos em 48 trechos. A versão em Python indexa os documentos, recupera os trechos mais relevantes e pode gerar a resposta com um modelo de linguagem opcional, sempre citando as fontes. Nesta demo pública, a recuperação e a resposta extrativa rodam no navegador, sem enviar a pergunta para um servidor.</p></section>
+  <section class="method"><h2>Como funciona</h2><p>A base começa com 12 procedimentos fictícios divididos em 48 trechos e aceita novos documentos TXT, Markdown, PDF e DOCX. A versão em Python usa embeddings multíngues MiniLM, busca híbrida semântica/lexical, SQLite para documentos enviados e vetores, além de geração opcional com LLM. Nesta demo, o upload e a resposta extrativa rodam no navegador; a busca semântica é opcional porque baixa um modelo de cerca de 118 MB na primeira ativação.</p></section>
   <footer><span>Projeto de <a href="https://math4ez.github.io/Portfolio-PRINCIPAL/">Matheus Brasil</a></span><span>Base fictícia, sem procedimentos internos do TRT1-RJ.</span></footer>
 </main>
 <script>
@@ -78,20 +97,32 @@ const STOP = new Set('a ao aos as com como da das de do dos e em eu foi ja mais 
 const SYNONYMS = {venceu:'expirada vencida',bloqueie:'bloqueada bloqueio',monitor:'equipamento',trocar:'redefinir troca',teams:'microsoft 365 aplicativo',outlook:'microsoft 365 aplicativo'};
 let lastQuestion = '';
 let lastTicket = '';
+let knowledgeDocs = [...KNOWLEDGE];
+let chunks = [];
+let docFreq = {};
+let semanticExtractor = null;
+let semanticEmbeddings = null;
+let semanticStale = true;
 
 function normalize(text){return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
 function tokens(text){return normalize(text).match(/[a-z0-9]+/g)?.filter(t=>t.length>2&&!STOP.has(t))||[];}
-const chunks = KNOWLEDGE.flatMap(doc=>doc.chunks.map(chunk=>({...chunk,docId:doc.id,title:doc.title,category:doc.category,source:doc.source})));
-const docFreq = {};
-chunks.forEach(chunk=>{new Set(tokens(`${chunk.title} ${chunk.keywords} ${chunk.section} ${chunk.text}`)).forEach(t=>docFreq[t]=(docFreq[t]||0)+1);});
-function retrieve(question){
+function rebuildIndex(){
+  chunks = knowledgeDocs.flatMap(doc=>doc.chunks.map(chunk=>({...chunk,docId:doc.id,title:doc.title,category:doc.category,source:doc.source,origin:doc.origin||'base'})));
+  docFreq = {};
+  chunks.forEach(chunk=>{new Set(tokens(`${chunk.title} ${chunk.keywords||''} ${chunk.section} ${chunk.text}`)).forEach(t=>docFreq[t]=(docFreq[t]||0)+1);});
+  semanticStale = true;
+  document.getElementById('docCount').textContent = `${knowledgeDocs.length} documentos`;
+  document.getElementById('chunkCount').textContent = `${chunks.length} trechos`;
+}
+rebuildIndex();
+function retrieve(question,semanticScores=null){
   let expanded=question;
   const normalized=normalize(question);
   Object.entries(SYNONYMS).forEach(([term,extra])=>{if(normalized.includes(term))expanded+=' '+extra;});
   if(normalized.includes('sala inteira'))expanded+=' varias pessoas mesma area sem internet';
   const query=[...new Set(tokens(expanded))];
-  const scored=chunks.map(chunk=>{
-    const title=new Set(tokens(chunk.title)), keywords=new Set(tokens(chunk.keywords)), section=new Set(tokens(chunk.section)), body=tokens(chunk.text);
+  const scored=chunks.map((chunk,index)=>{
+    const title=new Set(tokens(chunk.title)), keywords=new Set(tokens(chunk.keywords||'')), section=new Set(tokens(chunk.section)), body=tokens(chunk.text);
     let score=0;
     query.forEach(term=>{
       const idf=Math.log((chunks.length+1)/((docFreq[term]||0)+1))+1;
@@ -100,11 +131,14 @@ function retrieve(question){
       if(section.has(term))score+=1.6*idf;
       score+=Math.min(body.filter(t=>t===term).length,3)*idf;
     });
-    return {...chunk,score:score/Math.max(query.length,1)};
+    const lexicalScore=score/Math.max(query.length,1);
+    const semanticScore=semanticScores?semanticScores[index]:null;
+    const combinedScore=semanticScores ? 0.45*semanticScore + 0.55*Math.min(lexicalScore/6,1) : lexicalScore;
+    return {...chunk,score:combinedScore,lexicalScore,semanticScore};
   }).sort((a,b)=>b.score-a.score);
   const selected=[],counts={};
   for(const item of scored){
-    if(item.score<1.15)continue;
+    if(item.score<(semanticScores?0.30:1.15))continue;
     if((counts[item.docId]||0)>=2)continue;
     selected.push(item);counts[item.docId]=(counts[item.docId]||0)+1;
     if(selected.length>=4)break;
@@ -121,13 +155,17 @@ function addMessage(role,text){
 function renderSources(sources){
   const box=document.getElementById('sources');
   if(!sources.length){box.innerHTML='<p class="empty">Nenhuma fonte atingiu o nível mínimo de relevância. Por isso, o assistente não inventou uma resposta.</p>';return;}
-  box.innerHTML=sources.map((s,i)=>`<article class="source"><strong>[${i+1}] ${escapeHtml(s.title)}</strong><span>${escapeHtml(s.category)} · ${escapeHtml(s.section)}</span><p>${escapeHtml(s.text)}</p><div class="score">Relevância de recuperação: ${s.score>=4?'alta':s.score>=2?'média':'baixa'}</div></article>`).join('');
+  box.innerHTML=sources.map((s,i)=>`<article class="source"><strong>[${i+1}] ${escapeHtml(s.title)}</strong><span>${escapeHtml(s.category)} · ${escapeHtml(s.section)}</span><p>${escapeHtml(s.text)}</p><div class="score">Relevância: ${(s.semanticScore!==null&&s.semanticScore!==undefined)?`semântica ${s.semanticScore.toFixed(2)} · lexical ${s.lexicalScore.toFixed(2)}`:(s.score>=4?'alta':s.score>=2?'média':'baixa')}</div></article>`).join('');
 }
-function ask(){
+async function ask(){
   const input=document.getElementById('question');const question=input.value.trim();
   if(!question){alert('Descreva sua dúvida ou escolha um assunto frequente.');return;}
   lastQuestion=question;addMessage('user',question);
-  const sources=retrieve(question);renderSources(sources);
+  let semanticScores=null;
+  if(semanticExtractor){
+    try{semanticScores=await semanticSearchScores(question);}catch(error){console.warn('Busca semântica indisponível',error);}
+  }
+  const sources=retrieve(question,semanticScores);renderSources(sources);
   let answer;
   if(!sources.length){
     answer='Não encontrei uma orientação confiável na base de conhecimento para essa pergunta. Para não inventar um procedimento, abra um chamado informando o sistema afetado, o horário e a mensagem de erro.';
@@ -145,6 +183,174 @@ function ask(){
   document.querySelectorAll('#feedback button').forEach(b=>b.classList.remove('selected'));
   input.value='';
 }
+
+function splitLongText(text,maxChars=900,overlap=120){
+  text=text.replace(/\s+/g,' ').trim();
+  if(text.length<=maxChars)return text?[text]:[];
+  const pieces=[];let start=0;
+  while(start<text.length){
+    let end=Math.min(start+maxChars,text.length);
+    if(end<text.length){const boundary=Math.max(text.lastIndexOf('. ',end),text.lastIndexOf('; ',end));if(boundary>start+maxChars/2)end=boundary+1;}
+    const piece=text.slice(start,end).trim();if(piece)pieces.push(piece);
+    if(end>=text.length)break;
+    start=Math.max(end-overlap,start+1);
+  }
+  return pieces;
+}
+function sectionsToChunks(sections){
+  const result=[];
+  sections.forEach(([section,body])=>{
+    const paragraphs=body.split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+    let current='';
+    const flush=()=>{splitLongText(current).forEach(text=>result.push({section,text,keywords:''}));current='';};
+    paragraphs.forEach(paragraph=>{
+      const candidate=current?`${current}\n\n${paragraph}`:paragraph;
+      if(current&&candidate.length>900){flush();current=paragraph;}else current=candidate;
+    });
+    if(current)flush();
+  });
+  return result;
+}
+function textSections(text){
+  const normalized=text.replace(/\r\n?/g,'\n').trim();
+  const matches=[...normalized.matchAll(/^#{1,3}\s+(.+)$/gm)];
+  if(!matches.length)return [['Conteúdo',normalized]];
+  const sections=[];const intro=normalized.slice(0,matches[0].index).trim();
+  if(intro)sections.push(['Introdução',intro]);
+  matches.forEach((match,index)=>{
+    const end=index+1<matches.length?matches[index+1].index:normalized.length;
+    const body=normalized.slice(match.index+match[0].length,end).trim();
+    if(body)sections.push([match[1].trim(),body]);
+  });
+  return sections;
+}
+async function pdfSections(file){
+  const pdfjs=await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.worker.min.mjs';
+  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+  const sections=[];
+  for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
+    const page=await pdf.getPage(pageNumber);
+    const content=await page.getTextContent();
+    const text=content.items.map(item=>item.str).join(' ').replace(/\s+/g,' ').trim();
+    if(text)sections.push([`Página ${pageNumber}`,text]);
+  }
+  return sections;
+}
+function loadScript(src){
+  return new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
+  });
+}
+async function docxSections(file){
+  if(!window.JSZip)await loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+  const zip=await window.JSZip.loadAsync(await file.arrayBuffer());
+  const xmlFile=zip.file('word/document.xml');
+  if(!xmlFile)throw new Error('DOCX sem conteúdo principal.');
+  const xml=await xmlFile.async('text');
+  const parsed=new DOMParser().parseFromString(xml,'application/xml');
+  const paragraphs=[...parsed.getElementsByTagName('w:p')];
+  const sections=[];let title='Conteúdo',current=[];
+  paragraphs.forEach(paragraph=>{
+    const text=[...paragraph.getElementsByTagName('w:t')].map(node=>node.textContent).join('').trim();
+    if(!text)return;
+    const style=paragraph.getElementsByTagName('w:pStyle')[0]?.getAttribute('w:val')||'';
+    if(/^Heading/i.test(style)||/^Título/i.test(style)){
+      if(current.length)sections.push([title,current.join('\n\n')]);
+      title=text;current=[];
+    }else current.push(text);
+  });
+  if(current.length)sections.push([title,current.join('\n\n')]);
+  return sections;
+}
+function renderUploadedList(){
+  const list=document.getElementById('uploadedList');
+  const uploaded=knowledgeDocs.filter(doc=>doc.origin==='upload');
+  list.innerHTML=uploaded.map(doc=>`<div class="uploaded-item"><span>${escapeHtml(doc.title)} · ${doc.chunks.length} trecho(s)</span><button type="button" data-remove="${escapeHtml(doc.id)}">Remover</button></div>`).join('');
+  list.querySelectorAll('[data-remove]').forEach(button=>button.addEventListener('click',()=>{
+    knowledgeDocs=knowledgeDocs.filter(doc=>doc.id!==button.dataset.remove);
+    rebuildIndex();renderUploadedList();
+    document.getElementById('uploadStatus').textContent='Documento removido da sessão.';
+  }));
+}
+async function indexUploadedDocument(){
+  const input=document.getElementById('documentFile');
+  const status=document.getElementById('uploadStatus');
+  const button=document.getElementById('indexButton');
+  const file=input.files?.[0];
+  if(!file){alert('Selecione um documento para indexar.');return;}
+  const extension=file.name.split('.').pop().toLowerCase();
+  if(!['txt','md','markdown','pdf','docx'].includes(extension)){alert('Formato não suportado. Envie TXT, Markdown, PDF ou DOCX.');return;}
+  if(file.size>5*1024*1024){alert('O arquivo excede o limite de 5 MB.');return;}
+  button.disabled=true;status.textContent=`Lendo e indexando ${file.name}...`;
+  try{
+    let sections;
+    if(extension==='pdf')sections=await pdfSections(file);
+    else if(extension==='docx')sections=await docxSections(file);
+    else sections=textSections(await file.text());
+    const documentChunks=sectionsToChunks(sections);
+    if(!documentChunks.length)throw new Error('O documento não contém texto aproveitável.');
+    const title=file.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');
+    knowledgeDocs.push({id:`upload-${Date.now()}`,title,category:'Documentos enviados',source:`upload:${file.name}`,origin:'upload',chunks:documentChunks});
+    rebuildIndex();renderUploadedList();input.value='';
+    status.textContent=`${file.name} indexado em ${documentChunks.length} trecho(s). Já pode perguntar sobre ele.`;
+  }catch(error){
+    console.error(error);
+    status.textContent='Não foi possível indexar o documento. Verifique o arquivo e tente novamente.';
+  }finally{button.disabled=false;}
+}
+async function embedTexts(texts){
+  const output=await semanticExtractor(texts,{pooling:'mean',normalize:true});
+  const [count,dimension]=output.dims;
+  const vectors=[];
+  for(let i=0;i<count;i++)vectors.push(output.data.slice(i*dimension,(i+1)*dimension));
+  return vectors;
+}
+async function ensureSemanticEmbeddings(){
+  if(!semanticStale&&semanticEmbeddings)return;
+  const texts=chunks.map(chunk=>`${chunk.title}. ${chunk.category}. ${chunk.section}. ${chunk.keywords||''}. ${chunk.text}`);
+  semanticEmbeddings=[];
+  for(let start=0;start<texts.length;start+=16){
+    semanticEmbeddings.push(...await embedTexts(texts.slice(start,start+16)));
+  }
+  semanticStale=false;
+}
+async function semanticSearchScores(question){
+  await ensureSemanticEmbeddings();
+  const [queryVector]=await embedTexts([question]);
+  return semanticEmbeddings.map(vector=>{
+    let dot=0;for(let i=0;i<vector.length;i++)dot+=vector[i]*queryVector[i];return dot;
+  });
+}
+async function enableSemanticSearch(){
+  const button=document.getElementById('semanticButton');
+  const status=document.getElementById('uploadStatus');
+  if(semanticExtractor){status.textContent='Busca semântica já está ativa.';return;}
+  button.disabled=true;status.textContent='Carregando modelo semântico multíngue...';
+  try{
+    const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+    semanticExtractor=await pipeline('feature-extraction','Xenova/paraphrase-multilingual-MiniLM-L12-v2',{
+      device:'wasm',dtype:'q8',
+      progress_callback:info=>{
+        if(info.status==='progress'&&typeof info.progress==='number')status.textContent=`Baixando modelo semântico: ${Math.round(info.progress)}%`;
+      }
+    });
+    semanticStale=true;
+    await ensureSemanticEmbeddings();
+    document.getElementById('searchMode').textContent='Híbrida';
+    button.textContent='Busca semântica ativa';
+    status.textContent='Busca semântica ativa: embeddings MiniLM combinados com a busca lexical.';
+  }catch(error){
+    console.error(error);
+    semanticExtractor=null;
+    status.textContent='Não foi possível carregar o modelo semântico. A busca lexical continua ativa.';
+    button.disabled=false;
+  }
+}
+document.getElementById('indexButton').addEventListener('click',indexUploadedDocument);
+document.getElementById('semanticButton').addEventListener('click',enableSemanticSearch);
+renderUploadedList();
+
 const topics=document.getElementById('topics');
 ['senha-expirada','vpn-nao-conecta','impressora-fila','email-suspeito','microsoft-365','certificado-digital','wifi-sem-internet','acesso-sistema'].map(id=>KNOWLEDGE.find(doc=>doc.id===id)).forEach(doc=>{
   const b=document.createElement('button');b.type='button';b.className='topic';
@@ -165,7 +371,7 @@ document.querySelectorAll('#feedback button').forEach(b=>b.addEventListener('cli
   document.querySelectorAll('#feedback button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');
   try{const key='assistenteRagFeedback';const data=JSON.parse(localStorage.getItem(key)||'[]');data.push({question:lastQuestion,helpful:b.dataset.helpful==='true',at:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(data));}catch(e){}
 }));
-addMessage('assistant','Olá. Descreva o problema de suporte e eu consulto a base de procedimentos. Mostro as fontes usadas e, se não encontrar uma resposta confiável, encaminho você para a abertura de chamado.');
+addMessage('assistant','Olá. Descreva o problema de suporte, envie um documento para indexar ou ative a busca semântica. Mostro as fontes usadas e, se não encontrar uma resposta confiável, encaminho você para a abertura de chamado.');
 const params=new URLSearchParams(location.search);const example=params.get('exemplo');
 const examples={vpn:'Minha VPN não conecta quando trabalho de casa',senha:'Esqueci minha senha e não consigo entrar',phishing:'Recebi um e-mail estranho pedindo para clicar em um link'};
 if(example&&examples[example]){document.getElementById('question').value=examples[example];ask();}

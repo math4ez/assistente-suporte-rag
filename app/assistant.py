@@ -8,12 +8,14 @@ from typing import Any
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from .knowledge import load_documents
-from .retrieval import RetrievedChunk, TfidfRetriever
+from .embeddings import EmbeddingProvider, FastEmbedProvider
+from .knowledge import Document, load_documents
+from .retrieval import HybridRetriever, RetrievedChunk, TfidfRetriever
 
 
 DEFAULT_KNOWLEDGE_DIR = Path(__file__).resolve().parent.parent / "data" / "knowledge"
-ANSWER_THRESHOLD = 0.12
+LEXICAL_THRESHOLD = 0.12
+HYBRID_THRESHOLD = 0.30
 
 
 @dataclass(frozen=True)
@@ -25,6 +27,8 @@ class Source:
     source: str
     score: float
     excerpt: str
+    lexical_score: float | None = None
+    semantic_score: float | None = None
 
 
 @dataclass(frozen=True)
@@ -42,15 +46,78 @@ class Answer:
 
 
 class SupportAssistant:
-    def __init__(self, knowledge_dir: Path = DEFAULT_KNOWLEDGE_DIR) -> None:
-        self.documents = load_documents(knowledge_dir)
-        self.retriever = TfidfRetriever(self.documents)
+    def __init__(
+        self,
+        knowledge_dir: Path = DEFAULT_KNOWLEDGE_DIR,
+        *,
+        extra_documents: list[Document] | None = None,
+        embedder: EmbeddingProvider | None = None,
+        retrieval_mode: str | None = None,
+        precomputed_embeddings: dict[tuple[str, str, str], object] | None = None,
+    ) -> None:
+        self.documents = load_documents(knowledge_dir) + list(extra_documents or [])
+        self.embedder = embedder
+        self.precomputed_embeddings = precomputed_embeddings or {}
+        requested_mode = (retrieval_mode or os.getenv("ASSISTANT_RETRIEVAL", "hybrid")).lower()
+        self.retrieval_mode = "lexical"
+        self.retrieval_error: str | None = None
+        self.retriever: TfidfRetriever | HybridRetriever
+        if requested_mode in {"hybrid", "semantic"}:
+            try:
+                self.embedder = self.embedder or FastEmbedProvider()
+                self.retriever = HybridRetriever(
+                    self.documents,
+                    self.embedder,
+                    precomputed_embeddings=self.precomputed_embeddings,
+                )
+                self.retrieval_mode = "hybrid"
+            except Exception as exc:  # modelo indisponível não derruba a API
+                self.retrieval_error = str(exc)
+                self.retriever = TfidfRetriever(self.documents)
+        else:
+            self.retriever = TfidfRetriever(self.documents)
+
+    @property
+    def answer_threshold(self) -> float:
+        return HYBRID_THRESHOLD if self.retrieval_mode == "hybrid" else LEXICAL_THRESHOLD
+
+    def _rebuild_retriever(self) -> None:
+        if self.retrieval_mode == "hybrid" and self.embedder is not None:
+            self.retriever = HybridRetriever(
+                self.documents,
+                self.embedder,
+                precomputed_embeddings=self.precomputed_embeddings,
+            )
+        else:
+            self.retriever = TfidfRetriever(self.documents)
+
+    def add_document(self, document: Document) -> None:
+        self.documents = [item for item in self.documents if item.document_id != document.document_id]
+        self.documents.append(document)
+        self._rebuild_retriever()
+
+    def remove_document(self, document_id: str) -> bool:
+        before = len(self.documents)
+        self.documents = [item for item in self.documents if item.document_id != document_id]
+        if len(self.documents) == before:
+            return False
+        self._rebuild_retriever()
+        return True
+
+    def encode_document(self, document: Document):
+        if self.embedder is None:
+            return None
+        texts = [
+            f"{chunk.title}. {chunk.category}. {chunk.section}. {chunk.keywords}. {chunk.text}"
+            for chunk in document.chunks
+        ]
+        return self.embedder.encode(texts)
 
     def ask(self, question: str) -> Answer:
         question = " ".join(question.split())
         retrieved = self.retriever.search(question)
         best_score = retrieved[0].score if retrieved else 0.0
-        relevant = [item for item in retrieved if item.score >= ANSWER_THRESHOLD]
+        relevant = [item for item in retrieved if item.score >= self.answer_threshold]
 
         if not relevant:
             return Answer(
@@ -96,6 +163,8 @@ class SupportAssistant:
             source=chunk.source,
             score=round(item.score, 4),
             excerpt=chunk.text,
+            lexical_score=round(item.lexical_score, 4) if item.lexical_score is not None else None,
+            semantic_score=round(item.semantic_score, 4) if item.semantic_score is not None else None,
         )
 
     @staticmethod

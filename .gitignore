@@ -1,6 +1,7 @@
-__pycache__/
 *.py[cod]
-.venv/
 .env
-data/*.db
 .streamlit/secrets.toml
+.venv/
+__pycache__/
+data/*.db
+data/model-cache/

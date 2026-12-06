@@ -23,6 +23,7 @@ class Document:
     category: str
     source: str
     chunks: tuple[Chunk, ...]
+    origin: str = "base"
 
 
 def _metadata(lines: list[str], label: str) -> str:
@@ -69,3 +70,103 @@ def load_documents(directory: Path) -> list[Document]:
             )
         )
     return documents
+
+
+def _split_long_text(text: str, max_chars: int = 900, overlap: int = 120) -> list[str]:
+    """Divide textos longos em trechos com sobreposição para preservar contexto."""
+    text = " ".join(text.split())
+    if len(text) <= max_chars:
+        return [text] if text else []
+    pieces: list[str] = []
+    start = 0
+    while start < len(text):
+        end = min(start + max_chars, len(text))
+        if end < len(text):
+            boundary = max(text.rfind(". ", start, end), text.rfind("; ", start, end))
+            if boundary > start + max_chars // 2:
+                end = boundary + 1
+        piece = text[start:end].strip()
+        if piece:
+            pieces.append(piece)
+        if end >= len(text):
+            break
+        start = max(end - overlap, start + 1)
+    return pieces
+
+
+def document_from_sections(
+    *,
+    document_id: str,
+    title: str,
+    category: str,
+    source: str,
+    sections: list[tuple[str, str]],
+    origin: str = "upload",
+    keywords: str = "",
+) -> Document:
+    chunks: list[Chunk] = []
+    for section, body in sections:
+        paragraphs = [part.strip() for part in re.split(r"\n\s*\n", body) if part.strip()]
+        if not paragraphs and body.strip():
+            paragraphs = [body.strip()]
+        current = ""
+        for paragraph in paragraphs:
+            candidate = f"{current}\n\n{paragraph}".strip()
+            if current and len(candidate) > 900:
+                for piece in _split_long_text(current):
+                    chunks.append(
+                        Chunk(document_id, title, category, section, piece, source, keywords)
+                    )
+                current = paragraph
+            else:
+                current = candidate
+        if current:
+            for piece in _split_long_text(current):
+                chunks.append(
+                    Chunk(document_id, title, category, section, piece, source, keywords)
+                )
+    if not chunks:
+        raise ValueError("O documento não contém texto aproveitável.")
+    return Document(
+        document_id=document_id,
+        title=title,
+        category=category,
+        source=source,
+        chunks=tuple(chunks),
+        origin=origin,
+    )
+
+
+def parse_text_document(
+    *,
+    document_id: str,
+    title: str,
+    category: str,
+    source: str,
+    text: str,
+) -> Document:
+    """Converte Markdown/texto em seções usando títulos quando existirem."""
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not normalized:
+        raise ValueError("O documento não contém texto aproveitável.")
+    heading_pattern = re.compile(r"(?m)^(#{1,3})\s+(.+)$")
+    matches = list(heading_pattern.finditer(normalized))
+    sections: list[tuple[str, str]] = []
+    if matches:
+        intro = normalized[: matches[0].start()].strip()
+        if intro:
+            sections.append(("Introdução", intro))
+        for index, match in enumerate(matches):
+            end = matches[index + 1].start() if index + 1 < len(matches) else len(normalized)
+            body = normalized[match.end() : end].strip()
+            if body:
+                sections.append((match.group(2).strip(), body))
+    else:
+        sections.append(("Conteúdo", normalized))
+    return document_from_sections(
+        document_id=document_id,
+        title=title,
+        category=category,
+        source=source,
+        sections=sections,
+    )

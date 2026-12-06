@@ -17,34 +17,36 @@ Bases de conhecimento de suporte costumam ter procedimentos úteis, mas difícei
 ## Funcionalidades
 
 - 12 guias fictícios de suporte em português, divididos em 48 trechos;
-- recuperação local com TF-IDF, sinônimos de domínio e limite mínimo de relevância;
+- busca híbrida: embeddings multíngues MiniLM + TF-IDF para termos exatos, siglas e nomes de sistemas;
+- upload e indexação de documentos TXT, Markdown, PDF e DOCX de até 5 MB;
+- documentos enviados e embeddings persistidos em SQLite;
 - resposta extrativa com citações quando nenhum provedor de LLM está configurado;
 - geração opcional com modelo compatível com a API da OpenAI, usando somente as fontes recuperadas;
 - API REST com FastAPI;
 - registro de interações e feedback em SQLite;
+- remoção de documentos enviados e detecção de arquivo duplicado por hash;
 - métricas de respostas, fallback e utilidade;
 - interface Streamlit;
-- demo estática no navegador, sem enviar a pergunta para servidor;
+- demo estática com upload local e busca semântica opcional no navegador, sem enviar pergunta ou documento para servidor;
 - encaminhamento para a [Triagem inteligente de chamados](https://github.com/math4ez/triagem-ia-chamados-suporte), que classifica o chamado e pode enviá-lo ao relatório de SLA.
 
 ## Arquitetura
 
 ```text
-Pergunta
-   │
-   ▼
-Recuperador TF-IDF ──► trechos relevantes + fontes
-   │                              │
-   │                              ▼
-   │                    resposta extrativa ou LLM opcional
-   │
+Documentos ──► extração ──► chunking ──► embeddings MiniLM ──► SQLite
+                                                              │
+Pergunta ──► busca semântica + TF-IDF ──► trechos + fontes ───┤
+   │                                                          ▼
+   │                                           resposta extrativa ou LLM opcional
    └─ sem relevância suficiente ─► fallback + texto de chamado
 
-API FastAPI ──► SQLite (interações e feedback)
-Demo estática ──► recuperação local no navegador
+API FastAPI ──► SQLite (documentos, vetores, interações e feedback)
+Demo estática ──► upload local + busca lexical ou semântica opcional
 ```
 
-A recuperação local foi escolhida para a demo ser reproduzível, gratuita e sem chave de API. A camada de geração é opcional e separada: trocar o recuperador por embeddings e banco vetorial não exige mudar os endpoints.
+Os embeddings são gerados localmente com FastEmbed/ONNX usando `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensões), sem chave de API. O modelo é baixado na primeira execução e fica em `data/model-cache/`. Se ele estiver indisponível, a API continua em modo lexical. Para forçar esse modo, defina `ASSISTANT_RETRIEVAL=lexical`.
+
+A busca combina 45% de similaridade semântica e 55% de TF-IDF. Essa proporção manteve siglas e nomes de sistemas fortes sem perder paráfrases. Os vetores dos documentos enviados ficam em SQLite como BLOB `float32`; para uma base grande, a camada de persistência pode ser trocada por PostgreSQL com `pgvector`, Qdrant ou outro banco vetorial.
 
 ## Avaliação
 
@@ -78,12 +80,14 @@ Endpoints principais:
 | Método | Rota | Uso |
 |---|---|---|
 | `GET` | `/health` | Estado da API e quantidade de documentos |
-| `GET` | `/documents` | Lista os guias da base |
+| `GET` | `/documents` | Lista documentos da base e enviados |
+| `POST` | `/documents/upload` | Envia e indexa TXT, Markdown, PDF ou DOCX |
+| `DELETE` | `/documents/{id}` | Remove um documento enviado |
 | `POST` | `/ask` | Faz uma pergunta |
 | `POST` | `/feedback` | Registra se a resposta ajudou |
 | `GET` | `/metrics` | Interações, fallback e utilidade |
 
-Exemplo:
+Exemplo de pergunta:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/ask \
@@ -91,6 +95,16 @@ curl -X POST http://127.0.0.1:8000/ask \
   -d '{"question":"Minha VPN não conecta quando trabalho de casa"}'
 ```
 
+Exemplo de upload:
+
+```bash
+curl -X POST http://127.0.0.1:8000/documents/upload \
+  -F 'file=@procedimento.pdf' \
+  -F 'title=Procedimento interno' \
+  -F 'category=Suporte'
+```
+
+O arquivo é extraído, dividido em trechos de até cerca de 900 caracteres com sobreposição, vetorizado e salvo no SQLite. Enviar o mesmo conteúdo novamente retorna `409 Conflict`.
 ## Geração opcional com LLM
 
 Sem chave configurada, o projeto usa a resposta extrativa. Para habilitar um provedor compatível com a API da OpenAI:
@@ -117,7 +131,7 @@ streamlit run streamlit_app.py
 python -m unittest discover -s tests -v
 ```
 
-Os testes cobrem resposta com fontes, fallback, conjunto de avaliação, endpoints, feedback e métricas.
+Os testes cobrem resposta com fontes, fallback, conjunto de avaliação, busca híbrida com embedder controlado, parsing de DOCX, upload/indexação/pergunta/remoção pela API, feedback e métricas.
 
 ## Docker
 
@@ -131,10 +145,12 @@ docker run --rm -p 8000:8000 assistente-suporte-rag
 ```text
 app/
   assistant.py    orquestração, fallback e geração opcional
-  database.py     interações e feedback em SQLite
-  knowledge.py    leitura e divisão dos guias
+  database.py     documentos, vetores, interações e feedback em SQLite
+  embeddings.py   provedor local de embeddings FastEmbed/ONNX
+  knowledge.py    leitura, seções e chunking
   main.py         API FastAPI
-  retrieval.py    recuperador TF-IDF
+  retrieval.py    busca lexical TF-IDF e híbrida semântica
+  uploads.py      extração de TXT, Markdown, PDF e DOCX
 data/
   evaluation.json perguntas de avaliação
   knowledge/      12 guias fictícios em Markdown
@@ -150,11 +166,13 @@ streamlit_app.py
 ## Limitações e próximos passos
 
 - A base é fictícia e não contém procedimentos internos de nenhuma organização.
-- TF-IDF depende de vocabulário semelhante; embeddings melhorariam perguntas formuladas de formas muito diferentes.
+- A busca semântica melhora paráfrases, mas perguntas muito distantes do vocabulário e do contexto dos documentos ainda podem cair no fallback.
+- O modelo de embeddings tem cerca de 220 MB no cache local da versão Python; na demo, a versão quantizada do navegador tem cerca de 118 MB e só é baixada se o usuário ativar a busca semântica.
+- PDFs escaneados sem camada de texto precisam de OCR antes da indexação.
 - A demo pública não chama um LLM, para não expor chave nem gerar custo.
 - Em produção, seriam necessários autenticação, controle de acesso por documento, revisão editorial da base, observabilidade e avaliação com perguntas reais anonimizadas.
-- O próximo passo natural é comparar TF-IDF com embeddings e medir qualidade das respostas, não apenas recuperação.
+- Próximos passos naturais: autenticação para upload, sincronização com SharePoint/Confluence/Notion, painel de perguntas sem resposta e avaliação maior de qualidade.
 
 ## Tecnologias
 
-Python, FastAPI, scikit-learn, SQLite, Streamlit, HTML, CSS e JavaScript.
+Python, FastAPI, FastEmbed, ONNX, MiniLM, scikit-learn, SQLite, pypdf, python-docx, Streamlit, HTML, CSS e JavaScript.

@@ -3,6 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+os.environ["ASSISTANT_RETRIEVAL"] = "lexical"
 os.environ["ASSISTANT_DB_PATH"] = str(Path(tempfile.mkdtemp()) / "test.db")
 
 from fastapi.testclient import TestClient
@@ -18,6 +19,37 @@ class ApiTest(unittest.TestCase):
     def test_health_and_documents(self):
         self.assertEqual(self.client.get("/health").json()["documents"], 12)
         self.assertEqual(len(self.client.get("/documents").json()), 12)
+
+    def test_upload_index_ask_and_delete_document(self):
+        content = (
+            "# Procedimento do cofre digital\n\n"
+            "Para liberar o cofre digital, valide o crachá no terminal azul "
+            "e confirme o código temporário com a equipe de segurança."
+        ).encode("utf-8")
+        response = self.client.post(
+            "/documents/upload",
+            files={"file": ("cofre-digital.md", content, "text/markdown")},
+            data={"title": "Cofre digital", "category": "Segurança"},
+        )
+        self.assertEqual(response.status_code, 201, response.text)
+        payload = response.json()
+        self.assertTrue(payload["indexed"])
+        self.assertGreaterEqual(payload["chunks"], 1)
+
+        duplicate = self.client.post(
+            "/documents/upload",
+            files={"file": ("cofre-digital.md", content, "text/markdown")},
+        )
+        self.assertEqual(duplicate.status_code, 409)
+
+        answer = self.client.post(
+            "/ask", json={"question": "Como libero o cofre digital?"}
+        ).json()
+        self.assertTrue(answer["answered"])
+        self.assertEqual(answer["sources"][0]["document_id"], payload["id"])
+
+        deleted = self.client.delete(f"/documents/{payload['id']}")
+        self.assertEqual(deleted.status_code, 200)
 
     def test_ask_feedback_and_metrics(self):
         response = self.client.post("/ask", json={"question": "Esqueci minha senha"})

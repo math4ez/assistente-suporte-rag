@@ -5,6 +5,11 @@ from pathlib import Path
 import sqlite3
 from typing import Any
 
+import numpy as np
+
+from .embeddings import embedding_from_blob, embedding_to_blob
+from .knowledge import Chunk, Document
+
 
 class InteractionStore:
     def __init__(self, path: Path) -> None:
@@ -105,3 +110,160 @@ class InteractionStore:
             "feedback": feedback_total,
             "helpful_rate": round(helpful / feedback_total, 4) if feedback_total else None,
         }
+
+
+class KnowledgeStore:
+    """Persiste documentos enviados e seus embeddings em SQLite.
+
+    Para a escala deste projeto, os vetores ficam como BLOB float32 e a
+    similaridade é calculada em memória com NumPy. A interface separa a
+    persistência do recuperador, permitindo trocar por pgvector/Qdrant depois.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as connection:
+            connection.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS uploaded_documents (
+                    id TEXT PRIMARY KEY,
+                    title TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    filename TEXT NOT NULL,
+                    content_hash TEXT NOT NULL UNIQUE,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS uploaded_chunks (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    document_id TEXT NOT NULL REFERENCES uploaded_documents(id) ON DELETE CASCADE,
+                    section TEXT NOT NULL,
+                    text TEXT NOT NULL,
+                    keywords TEXT NOT NULL DEFAULT '',
+                    embedding BLOB,
+                    embedding_model TEXT
+                );
+                """
+            )
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.path)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        return connection
+
+    def save_document(
+        self,
+        document: Document,
+        *,
+        filename: str,
+        content_hash: str,
+        embeddings: np.ndarray | None = None,
+        embedding_model: str | None = None,
+    ) -> None:
+        if embeddings is not None and len(embeddings) != len(document.chunks):
+            raise ValueError("Quantidade de embeddings diferente da quantidade de trechos.")
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO uploaded_documents
+                    (id, title, category, source, filename, content_hash, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    document.document_id,
+                    document.title,
+                    document.category,
+                    document.source,
+                    filename,
+                    content_hash,
+                    datetime.now(timezone.utc).isoformat(),
+                ),
+            )
+            for index, chunk in enumerate(document.chunks):
+                vector = embeddings[index] if embeddings is not None else None
+                connection.execute(
+                    """
+                    INSERT INTO uploaded_chunks
+                        (document_id, section, text, keywords, embedding, embedding_model)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        document.document_id,
+                        chunk.section,
+                        chunk.text,
+                        chunk.keywords,
+                        embedding_to_blob(vector) if vector is not None else None,
+                        embedding_model if vector is not None else None,
+                    ),
+                )
+
+    def load_documents(self) -> list[Document]:
+        with self._connect() as connection:
+            documents = connection.execute(
+                "SELECT * FROM uploaded_documents ORDER BY created_at, title"
+            ).fetchall()
+            result: list[Document] = []
+            for row in documents:
+                chunk_rows = connection.execute(
+                    "SELECT * FROM uploaded_chunks WHERE document_id = ? ORDER BY id",
+                    (row["id"],),
+                ).fetchall()
+                chunks = tuple(
+                    Chunk(
+                        document_id=row["id"],
+                        title=row["title"],
+                        category=row["category"],
+                        section=chunk["section"],
+                        text=chunk["text"],
+                        source=row["source"],
+                        keywords=chunk["keywords"],
+                    )
+                    for chunk in chunk_rows
+                )
+                result.append(
+                    Document(
+                        document_id=row["id"],
+                        title=row["title"],
+                        category=row["category"],
+                        source=row["source"],
+                        chunks=chunks,
+                        origin="upload",
+                    )
+                )
+            return result
+
+    def load_embeddings(
+        self, embedding_model: str
+    ) -> dict[tuple[str, str, str], np.ndarray]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT document_id, section, text, embedding
+                FROM uploaded_chunks
+                WHERE embedding IS NOT NULL AND embedding_model = ?
+                """,
+                (embedding_model,),
+            ).fetchall()
+        return {
+            (row["document_id"], row["section"], row["text"]): embedding_from_blob(
+                row["embedding"]
+            )
+            for row in rows
+        }
+
+    def find_by_hash(self, content_hash: str) -> str | None:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT id FROM uploaded_documents WHERE content_hash = ?",
+                (content_hash,),
+            ).fetchone()
+        return str(row["id"]) if row else None
+
+    def delete_document(self, document_id: str) -> bool:
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM uploaded_documents WHERE id = ?", (document_id,)
+            )
+            return cursor.rowcount > 0

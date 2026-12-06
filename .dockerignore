@@ -1,5 +1,7 @@
+*.db
 .git
 __pycache__
-*.db
+data/*.db
+data/model-cache
 docs/screenshots
 tests

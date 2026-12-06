@@ -1,6 +1,9 @@
 import json
+import os
 from pathlib import Path
 import unittest
+
+os.environ["ASSISTANT_RETRIEVAL"] = "lexical"
 
 from app.assistant import SupportAssistant
 
